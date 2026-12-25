@@ -1,11 +1,10 @@
-node_modules
-
-# Backup files
+node_modules/
+build/
+.DS_Store
 *.backup
 *.bak
 *~
 *.swp
 *.swo
-
-# Generated files
-*.csv
+.env
+.env.*
