@@ -19,16 +19,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-python@v5
         with:
-          node-version: 20
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-      - run: cp build/index.html build/404.html
+          python-version: "3.12"
+      - name: Validate static site
+        run: python3 scripts/check_site.py
+      - name: Stage static output
+        run: |
+          mkdir -p _site
+          cp index.html CNAME _site/
+          cp index.html _site/404.html
+          cp -r assets css js _site/
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: build
+          path: _site
 
   deploy:
     environment:

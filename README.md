@@ -1,41 +1,41 @@
 # benjaminsiciliano.com
 
-**Personal website and portfolio for Benjamin Siciliano, PhD.** Currently a minimal placeholder ready for a redesign.
+**Personal website of Benjamin Siciliano, PhD — static HTML, CSS, and 2D Canvas Bayer-dither visuals deployed to GitHub Pages.**
 
 [![Checks](https://github.com/benj-sic/benjaminsiciliano.com/actions/workflows/checks.yml/badge.svg)](https://github.com/benj-sic/benjaminsiciliano.com/actions/workflows/checks.yml)
-[![Node 18+](https://img.shields.io/badge/Node-18%2B-339933)](package.json)
-[![MIT License](https://img.shields.io/badge/License-MIT-2563EB)](LICENSE)
+[![Deploy](https://github.com/benj-sic/benjaminsiciliano.com/actions/workflows/deploy.yml/badge.svg)](https://github.com/benj-sic/benjaminsiciliano.com/actions/workflows/deploy.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-111114.svg)](LICENSE)
 
-[Quickstart](#quickstart) &nbsp; [Deployment](#deployment) &nbsp; [Documentation and support](#documentation-and-support)
+[Live site](https://benjaminsiciliano.com) · [Local preview](#local-preview) · [Verification](#verification) · [Structure](#structure)
 
-## Quickstart
+## Local preview
 
-Requires Node.js 18 or newer.
-
-```bash
-git clone https://github.com/benj-sic/benjaminsiciliano.com.git
-cd benjaminsiciliano.com
-npm install
-npm start
-```
-
-The development server opens at `http://localhost:3000`.
-
-To run tests and build the production bundle:
+No build step or package installation is required. Serve the repository root with any static HTTP server:
 
 ```bash
-npm test -- --watchAll=false
-npm run build
+python3 -m http.server 8000
 ```
 
-## Deployment
+Open `http://localhost:8000` in a browser.
 
-Pushes to `main` build `build/` and deploy to GitHub Pages via [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml), with `public/CNAME` configuring the custom domain `benjaminsiciliano.com`.
+## Verification
 
-## Documentation and support
+Run the static HTML/asset/CNAME validator and JavaScript syntax check:
 
-- Report bugs or issues in [GitHub Issues](https://github.com/benj-sic/benjaminsiciliano.com/issues).
+```bash
+python3 scripts/check_site.py
+for f in js/*.js; do node --check "$f"; done
+```
 
-## License
+## Structure
 
-Released under the [MIT License](LICENSE).
+- `index.html` — Single-page semantic layout structured from high-level identity down to basal contact.
+- `css/tokens.css`, `css/main.css` — Light/dark high-contrast tokens and responsive layout rules.
+- `js/theme.js`, `js/dither.js`, `js/main.js` — Theme switcher, 8×8 Bayer dither portrait, and scroll-linked layer canvases.
+- `assets/` — Headshot and pixel-step SVG favicon.
+- `CNAME` — Custom domain configuration for GitHub Pages (`benjaminsiciliano.com`).
+- `.github/workflows/` — PR validation (`checks.yml`) and GitHub Pages deployment (`deploy.yml`).
+
+## Issues & License
+
+Report issues via [GitHub Issues](https://github.com/benj-sic/benjaminsiciliano.com/issues). Licensed under the [MIT License](LICENSE).

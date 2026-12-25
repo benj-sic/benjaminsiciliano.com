@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Benjamin Siciliano, PhD — Scientist &amp; AI Engineer</title>
+    <meta
+      name="description"
+      content="Benjamin Siciliano, PhD — AI engineer and computational biologist at FutureHouse. Experience, peer-reviewed publications, and open-source scientific software."
+    />
+    <meta property="og:title" content="Benjamin Siciliano, PhD" />
+    <meta
+      property="og:description"
+      content="AI engineer and computational biologist at FutureHouse. Experience, peer-reviewed publications, and open-source scientific software."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://benjaminsiciliano.com/" />
+    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        var saved = null;
+        try {
+          saved = localStorage.getItem('bs-theme');
+        } catch (e) {}
+        var dark = saved
+          ? saved === 'dark'
+          : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      })();
+    </script>
+    <link rel="stylesheet" href="css/tokens.css" />
+    <link rel="stylesheet" href="css/main.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#identity">Skip to content</a>
+
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="brand" href="#identity">
+          <span class="brand-pixel" aria-hidden="true"></span>
+          <span>B. Siciliano</span>
+        </a>
+        <div class="topbar-controls">
+          <nav class="nav-links" aria-label="Primary">
+            <a href="#experience">Experience</a>
+            <a href="#publications">Publications</a>
+            <a href="#code">Code</a>
+            <a href="#contact">Contact</a>
+          </nav>
+          <button
+            id="theme-toggle"
+            class="theme-toggle"
+            type="button"
+            aria-label="Toggle color theme"
+          >
+            <span class="theme-dot" aria-hidden="true"></span>
+            <span class="theme-label">Dark</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <aside class="depth-rail" aria-label="Abstraction layers">
+      <div class="depth-rail-header">
+        <span>DEPTH</span>
+        <span id="depth-value">0.00</span>
+      </div>
+      <a href="#identity" aria-current="true"><span class="depth-pip"></span>00 IDENTITY</a>
+      <a href="#experience"><span class="depth-pip"></span>01 SYSTEMS</a>
+      <a href="#publications"><span class="depth-pip"></span>02 SEQUENCES</a>
+      <a href="#code"><span class="depth-pip"></span>03 WEIGHTS</a>
+      <a href="#contact"><span class="depth-pip"></span>04 GROUND</a>
+    </aside>
+
+    <main class="page">
+      <!-- 00: Organism / Application Layer -->
+      <section id="identity" class="layer layer-hero">
+        <div class="layer-meta">
+          <span class="layer-index">00 / IDENTITY</span>
+          <span class="layer-axis">ORGANISM · APPLICATION</span>
+        </div>
+
+        <div class="hero-grid">
+          <div>
+            <h1 class="hero-title">Benjamin Siciliano, PhD</h1>
+            <p class="hero-role">
+              Member of Technical Staff, FutureHouse — Scientist &amp; AI Engineer
+            </p>
+            <p class="hero-bio">
+              I build open-source AI tools and scientific software at FutureHouse to help
+              researchers tackle hard biological problems. Trained as a PhD neuropharmacologist
+              and computational biologist at Emory University, I work across multi-omics,
+              evaluation harnesses, and production ML systems for the life sciences.
+            </p>
+            <ul class="hero-links" aria-label="Profiles and contact">
+              <li><a href="mailto:ben.siciliano@gmail.com">Email</a></li>
+              <li>
+                <a href="https://github.com/benj-sic" target="_blank" rel="noopener noreferrer"
+                  >GitHub</a
+                >
+              </li>
+              <li>
+                <a
+                  href="https://scholar.google.com/citations?hl=en&user=aobn36kAAAAJ"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Google Scholar</a
+                >
+              </li>
+              <li>
+                <a
+                  href="https://www.linkedin.com/in/benjamin-siciliano/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >LinkedIn</a
+                >
+              </li>
+              <li>
+                <a href="https://x.com/benjsiciliano" target="_blank" rel="noopener noreferrer"
+                  >X</a
+                >
+              </li>
+            </ul>
+          </div>
+
+          <div class="portrait-wrap">
+            <div class="portrait-frame">
+              <img
+                id="portrait-img"
+                src="assets/BS_headshot.jpeg"
+                alt="Portrait of Benjamin Siciliano"
+                width="148"
+                height="148"
+              />
+              <canvas id="portrait-canvas" aria-hidden="true"></canvas>
+            </div>
+            <div class="portrait-caption" aria-hidden="true">
+              <span>BAYER 8×8</span>
+              <span>1-BIT</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Transition 00 -> 01: Cells & Networks -->
+      <div class="dither-band" aria-hidden="true">
+        <canvas class="dither-canvas" data-band="systems"></canvas>
+        <div class="dither-readout">
+          <span>CELLS · COUPLED SYSTEMS</span>
+          <span>LAYER 00 → 01</span>
+        </div>
+      </div>
+
+      <!-- 01: Experience & Education -->
+      <section id="experience" class="layer">
+        <div class="layer-meta">
+          <span class="layer-index">01 / EXPERIENCE</span>
+          <span class="layer-axis">CELLS · SYSTEMS</span>
+        </div>
+
+        <h2 class="section-heading">Experience</h2>
+
+        <ol class="timeline">
+          <li class="timeline-item">
+            <span class="timeline-date">Nov 2026 – Present</span>
+            <div>
+              <div class="timeline-header">
+                <h3 class="timeline-org">
+                  <a
+                    href="https://www.futurehouse.org/team/benjamin-siciliano"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    >FutureHouse</a
+                  >
+                </h3>
+                <span class="timeline-role">Member of Technical Staff</span>
+              </div>
+              <ul class="timeline-points">
+                <li>
+                  Developing open-source AI tools and agent infrastructure that enable academic
+                  researchers to apply language models to ambitious scientific challenges.
+                </li>
+              </ul>
+            </div>
+          </li>
+
+          <li class="timeline-item">
+            <span class="timeline-date">Sep 2025 – Nov 2026</span>
+            <div>
+              <div class="timeline-header">
+                <h3 class="timeline-org">Certara</h3>
+                <span class="timeline-role">Client Solutions Architect</span>
+              </div>
+              <ul class="timeline-points">
+                <li>
+                  Engineered and deployed a Python harness customizing medical and regulatory
+                  templates with locally served open-weight models, cutting document effort by
+                  60% in production.
+                </li>
+                <li>
+                  Architected a claim-decomposition LLM judge that aligned more closely with
+                  expert review than lexical metrics to evaluate models, inference parameters,
+                  and prompts.
+                </li>
+                <li>
+                  Benchmarked VLM, OCR, and document-structure pipelines, identifying an approach
+                  that outperformed the production baseline by 70% and moved into adoption.
+                </li>
+                <li>
+                  Prototyped a human-in-the-loop curation system combining LLM extraction,
+                  automated judging, and embedding search for gold-standard scientific datasets.
+                </li>
+              </ul>
+            </div>
+          </li>
+
+          <li class="timeline-item">
+            <span class="timeline-date">Jan 2025 – Sep 2025</span>
+            <div>
+              <div class="timeline-header">
+                <h3 class="timeline-org">Radyus R&amp;D</h3>
+                <span class="timeline-role">Project Lead</span>
+              </div>
+              <ul class="timeline-points">
+                <li>
+                  Directed technical delivery across concurrent biotech programs, coordinating
+                  multidisciplinary teams, dependencies, and external partners through standby
+                  and restart phases.
+                </li>
+                <li>
+                  Built an NLP pipeline analyzing the public corpus of FDA Complete Response
+                  Letters to surface recurring regulatory deficiencies for development strategy.
+                </li>
+              </ul>
+            </div>
+          </li>
+
+          <li class="timeline-item">
+            <span class="timeline-date">Aug 2020 – May 2025</span>
+            <div>
+              <div class="timeline-header">
+                <h3 class="timeline-org">Emory University</h3>
+                <span class="timeline-role">PhD Researcher, Molecular &amp; Systems Pharmacology</span>
+              </div>
+              <ul class="timeline-points">
+                <li>
+                  Architected the lab's standard R pipeline for RNA-seq spanning raw FASTQ
+                  processing, quantification, differential expression, enrichment, and network
+                  analysis.
+                </li>
+                <li>
+                  Built reproducible multi-omics workflows integrating transcriptomic,
+                  epitranscriptomic, and kinomic datasets across neuropsychiatric and
+                  neurodegenerative disease models.
+                </li>
+                <li>
+                  Connected GWAS loci, disease signatures, and perturbational datasets to
+                  prioritize therapeutic targets and candidate compounds.
+                </li>
+              </ul>
+            </div>
+          </li>
+        </ol>
+
+        <div class="sub-block">
+          <h3 class="sub-heading">Education</h3>
+          <ul class="edu-list">
+            <li class="edu-item">
+              <span class="timeline-date">2020 – 2025</span>
+              <div>
+                <span class="edu-degree">PhD, Biological and Biomedical Sciences</span>
+                <span class="edu-detail">
+                  — Emory University (Molecular &amp; Systems Pharmacology; Computational Biology
+                  &amp; Bioinformatics)
+                </span>
+              </div>
+            </li>
+            <li class="edu-item">
+              <span class="timeline-date">2016 – 2020</span>
+              <div>
+                <span class="edu-degree">BS, Biology</span>
+                <span class="edu-detail">— Bucknell University</span>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Transition 01 -> 02: DNA / Token Sequences -->
+      <div class="dither-band" aria-hidden="true">
+        <canvas class="dither-canvas" data-band="sequences"></canvas>
+        <div class="dither-readout">
+          <span>NUCLEOTIDES · TOKEN STREAMS</span>
+          <span>LAYER 01 → 02</span>
+        </div>
+      </div>
+
+      <!-- 02: Publications -->
+      <section id="publications" class="layer">
+        <div class="layer-meta">
+          <span class="layer-index">02 / PUBLICATIONS</span>
+          <span class="layer-axis">DNA · PIPELINES</span>
+        </div>
+
+        <h2 class="section-heading">Peer-Reviewed Publications</h2>
+
+        <ol class="pub-list">
+          <li class="pub-item">
+            <span class="pub-year">2025</span>
+            <div>
+              <h3 class="pub-title">
+                <a
+                  href="https://doi.org/10.1038/s41598-025-29334-2"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Integrative transcriptomics and network analysis reveals core genes driving
+                  meningioma pathogenesis and clinical outcomes</a
+                >
+              </h3>
+              <p class="pub-authors">
+                Zohdy Y.M., Alawieh A.M., Jahangiri A., <strong>Siciliano B.</strong>, Tariciotti
+                L., et al.
+              </p>
+              <div class="pub-venue">
+                <span class="pub-journal">Scientific Reports</span>
+                <span>DOI: 10.1038/s41598-025-29334-2</span>
+              </div>
+            </div>
+          </li>
+
+          <li class="pub-item">
+            <span class="pub-year">2025</span>
+            <div>
+              <h3 class="pub-title">
+                <a
+                  href="https://doi.org/10.1002/advs.202508519"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Analyses of GWAS and Sub-Threshold Loci Lead to the Discovery of Dendrite
+                  Development and Morphology Dysfunction Underlying Schizophrenia Genetic Risk</a
+                >
+              </h3>
+              <p class="pub-authors">
+                Chen R., <strong>Siciliano B.</strong>, Wang Q., Xu C., Wei Q., et al.
+              </p>
+              <div class="pub-venue">
+                <span class="pub-journal">Advanced Science</span>
+                <span>DOI: 10.1002/advs.202508519</span>
+              </div>
+            </div>
+          </li>
+
+          <li class="pub-item">
+            <span class="pub-year">2025</span>
+            <div>
+              <h3 class="pub-title">
+                <a
+                  href="https://doi.org/10.1016/j.bbih.2025.101044"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Proinflammatory transcriptomic and kinomic alterations in astrocytes derived
+                  from patients with familial Alzheimer's disease</a
+                >
+              </h3>
+              <p class="pub-authors">
+                <strong>Siciliano B.</strong>, Henkel N.D., Ryan V W.G., Imami A.S., Vergis J.M.,
+                et al.
+              </p>
+              <div class="pub-venue">
+                <span class="pub-journal">Brain, Behavior, &amp; Immunity - Health</span>
+                <span>DOI: 10.1016/j.bbih.2025.101044</span>
+              </div>
+            </div>
+          </li>
+
+          <li class="pub-item">
+            <span class="pub-year">2025</span>
+            <div>
+              <h3 class="pub-title">
+                <a
+                  href="https://doi.org/10.1002/admt.202400473"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Non-Invasive Quality Control of Organoid Cultures Using Mesofluidic CSTR
+                  Bioreactors and High-Content Imaging</a
+                >
+              </h3>
+              <p class="pub-authors">
+                Charles S., Jackson-Holmes E., Sun G., Zhou Y., <strong>Siciliano B.</strong>,
+                Niu W., et al.
+              </p>
+              <div class="pub-venue">
+                <span class="pub-journal">Advanced Materials Technologies</span>
+                <span>DOI: 10.1002/admt.202400473</span>
+              </div>
+            </div>
+          </li>
+
+          <li class="pub-item">
+            <span class="pub-year">2024</span>
+            <div>
+              <h3 class="pub-title">
+                <a
+                  href="https://doi.org/10.1007/s12519-022-00576-8"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Modeling tuberous sclerosis complex with human induced pluripotent stem
+                  cells</a
+                >
+              </h3>
+              <p class="pub-authors">Niu W., <strong>Siciliano B.</strong>, Wen Z.</p>
+              <div class="pub-venue">
+                <span class="pub-journal">World Journal of Pediatrics</span>
+                <span>DOI: 10.1007/s12519-022-00576-8</span>
+              </div>
+            </div>
+          </li>
+
+          <li class="pub-item">
+            <span class="pub-year">2020</span>
+            <div>
+              <h3 class="pub-title">
+                <a
+                  href="https://doi.org/10.1073/pnas.2008381117"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Structural elucidation of the cis-prenyltransferase NgBR/DHDDS complex reveals
+                  insights in regulation of protein glycosylation</a
+                >
+              </h3>
+              <p class="pub-authors">
+                Edani B.H., Grabińska K.A., Zhang R., Park E.J., <strong>Siciliano B.</strong>,
+                Surmacz L., Ha Y., Sessa W.C.
+              </p>
+              <div class="pub-venue">
+                <span class="pub-journal">PNAS</span>
+                <span>DOI: 10.1073/pnas.2008381117</span>
+              </div>
+            </div>
+          </li>
+        </ol>
+
+        <p class="section-foot-link">
+          <a
+            href="https://scholar.google.com/citations?hl=en&user=aobn36kAAAAJ"
+            target="_blank"
+            rel="noopener noreferrer"
+            >Full citation record on Google Scholar →</a
+          >
+        </p>
+      </section>
+
+      <!-- Transition 02 -> 03: Atomic Orbitals & Neural Weights -->
+      <div class="dither-band" aria-hidden="true">
+        <canvas class="dither-canvas dither-canvas--tall" data-band="weights"></canvas>
+        <div class="dither-readout">
+          <span data-readout="weights">QUANTIZED MATRIX · 2P ORBITAL</span>
+          <span>LAYER 02 → 03</span>
+        </div>
+      </div>
+
+      <!-- 03: Interests & Selected Code -->
+      <section id="code" class="layer">
+        <div class="layer-meta">
+          <span class="layer-index">03 / INTERESTS &amp; CODE</span>
+          <span class="layer-axis">ATOMS · WEIGHTS</span>
+        </div>
+
+        <h2 class="section-heading">Interests &amp; Selected Code</h2>
+
+        <p class="interests-lead">
+          My engineering and research sit where scientific rigor meets deployable systems:
+          evaluation harnesses and judges for scientific AI, open-weight local inference,
+          reproducible multi-omics pipelines, and software that compresses messy biological and
+          regulatory corpora into structured decisions.
+        </p>
+
+        <ul class="repo-list">
+          <li class="repo-item">
+            <div class="repo-name-wrap">
+              <a
+                class="repo-name"
+                href="https://github.com/benj-sic/omics-runner"
+                target="_blank"
+                rel="noopener noreferrer"
+                >omics-runner</a
+              >
+              <span class="repo-lang">Python · Ollama · PyDESeq2</span>
+            </div>
+            <p class="repo-desc">
+              CLI agent that executes end-to-end differential expression analysis on NCBI GEO
+              transcriptomic datasets from a natural-language biological question.
+            </p>
+          </li>
+
+          <li class="repo-item">
+            <div class="repo-name-wrap">
+              <a
+                class="repo-name"
+                href="https://github.com/benj-sic/fda-crl-analysis"
+                target="_blank"
+                rel="noopener noreferrer"
+                >fda-crl-analysis</a
+              >
+              <span class="repo-lang">Python · LLM + ML</span>
+            </div>
+            <p class="repo-desc">
+              Hybrid LLM classification and logistic-regression filtering pipeline quantifying
+              recurring deficiencies across FDA Complete Response Letters.
+            </p>
+          </li>
+
+          <li class="repo-item">
+            <div class="repo-name-wrap">
+              <a
+                class="repo-name"
+                href="https://benj-sic.github.io/atlanta-biotech-network/"
+                target="_blank"
+                rel="noopener noreferrer"
+                >atlanta-biotech-network</a
+              >
+              <span class="repo-lang">JavaScript · D3 · NetworkX</span>
+            </div>
+            <p class="repo-desc">
+              Interactive force-directed map and graph analysis of Atlanta's biotech startups,
+              research hubs, and investors.
+              <a
+                class="repo-extra"
+                href="https://github.com/benj-sic/atlanta-biotech-network"
+                target="_blank"
+                rel="noopener noreferrer"
+                >[source]</a
+              >
+            </p>
+          </li>
+
+          <li class="repo-item">
+            <div class="repo-name-wrap">
+              <a
+                class="repo-name"
+                href="https://github.com/benj-sic/fto-navigator"
+                target="_blank"
+                rel="noopener noreferrer"
+                >fto-navigator</a
+              >
+              <span class="repo-lang">Python · FastAPI · React</span>
+            </div>
+            <p class="repo-desc">
+              Web tool querying USPTO patent records to score Freedom-to-Operate conflicts and
+              generate structured risk reports for researchers.
+            </p>
+          </li>
+        </ul>
+
+        <p class="section-foot-link">
+          <a href="https://github.com/benj-sic" target="_blank" rel="noopener noreferrer"
+            >All public repositories on GitHub →</a
+          >
+        </p>
+      </section>
+
+      <!-- Transition 03 -> 04: Basal Ground -->
+      <div class="dither-band" aria-hidden="true">
+        <canvas class="dither-canvas dither-canvas--basal" data-band="basal"></canvas>
+      </div>
+
+      <!-- 04: Contact / Basal Footer -->
+      <footer id="contact" class="layer layer-footer">
+        <div class="layer-meta">
+          <span class="layer-index">04 / CONTACT</span>
+          <span class="layer-axis">BASAL · 1-BIT</span>
+        </div>
+
+        <div class="contact-grid">
+          <a class="contact-email" href="mailto:ben.siciliano@gmail.com"
+            >ben.siciliano@gmail.com</a
+          >
+          <ul class="contact-links" aria-label="External profiles">
+            <li>
+              <a href="https://github.com/benj-sic" target="_blank" rel="noopener noreferrer"
+                >GitHub</a
+              >
+            </li>
+            <li>
+              <a
+                href="https://scholar.google.com/citations?hl=en&user=aobn36kAAAAJ"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Google Scholar</a
+              >
+            </li>
+            <li>
+              <a
+                href="https://www.linkedin.com/in/benjamin-siciliano/"
+                target="_blank"
+                rel="noopener noreferrer"
+                >LinkedIn</a
+              >
+            </li>
+            <li>
+              <a href="https://x.com/benjsiciliano" target="_blank" rel="noopener noreferrer"
+                >X</a
+              >
+            </li>
+          </ul>
+        </div>
+
+        <div class="colophon">
+          <span>Benjamin Siciliano, PhD</span>
+          <span>Static HTML · CSS · 2D Canvas Bayer Dither</span>
+        </div>
+      </footer>
+    </main>
+
+    <script type="module" src="js/main.js"></script>
+  </body>
+</html>
