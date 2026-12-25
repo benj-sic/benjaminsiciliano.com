@@ -30,7 +30,7 @@ npm run build
 
 ## Deployment
 
-`netlify.toml` configures Netlify to run `npm run build` and publish `build/` with SPA fallback routing to `/index.html`.
+Pushes to `main` build `build/` and deploy to GitHub Pages via [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml), with `public/CNAME` configuring the custom domain `benjaminsiciliano.com`.
 
 ## Related project
 
