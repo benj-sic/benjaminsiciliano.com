@@ -328,16 +328,15 @@ function drawSynapses(ctx, w, h, scrollT, pointer, pal) {
   ctx.putImageData(out, 0, 0);
 }
 
-// Band 2: Phospholipid bilayer with ion channels and scroll-driven ion flux along a gradient.
+// Band 2: Phospholipid bilayer with ion channels and scroll-driven ion flow through pores.
 function drawChannels(ctx, w, h, scrollT, pointer, pal) {
   const out = ctx.createImageData(w, h);
   const d = out.data;
 
-  // Faint background gradient reflecting ion concentration shift with scroll.
+  // Static subtle background matching the other bands (no scroll-driven background dither).
   for (let y = 0; y < h; y++) {
-    const yn = y / Math.max(1, h - 1);
-    const grad = (1 - scrollT) * (1 - yn) + scrollT * yn;
-    const bgDensity = 0.015 + grad * 0.035;
+    const fade = Math.sin((y / Math.max(1, h - 1)) * Math.PI);
+    const bgDensity = 0.015 * fade;
     for (let x = 0; x < w; x++) {
       setPixel(d, (y * w + x) * 4, bgDensity > bayer(x, y) ? pal.ink : pal.bg);
     }
@@ -350,7 +349,7 @@ function drawChannels(ctx, w, h, scrollT, pointer, pal) {
   const channelClearance = 10.2;
 
   function membraneOffset(x) {
-    const ripple = Math.sin(x * 0.055 + scrollT * Math.PI * 2) * 1.4;
+    const ripple = Math.sin(x * 0.055) * 1.4;
     let flexY = 0;
     let tiltX = 0;
     let boost = 0;
@@ -437,11 +436,11 @@ function drawChannels(ctx, w, h, scrollT, pointer, pal) {
     }
   }
 
-  // Ambient extracellular & intracellular ions shifting density with scrollT
+  // Static ambient extracellular & intracellular ions
   for (let i = 0; i < 22; i++) {
     const ix = w * (0.06 + hash2(i, 19) * 0.88);
     if (channels.some((cx) => Math.abs(ix - cx) < 12)) continue;
-    const inTop = hash2(i, 37) > scrollT * 0.75;
+    const inTop = hash2(i, 37) > 0.5;
     const iy = inTop
       ? h * (0.08 + hash2(i, 53) * 0.20)
       : h * (0.72 + hash2(i, 71) * 0.20);
@@ -505,7 +504,7 @@ function drawDNA(ctx, w, h, scrollT, pointer, pal) {
   ctx.putImageData(out, 0, 0);
 }
 
-// Band 4: Clean symmetric 5-layer artificial neural network.
+// Band 4: Clean symmetric 4-layer artificial neural network with forward/backprop node sweep on scroll.
 function drawMLNetwork(ctx, w, h, scrollT, pointer, pal) {
   const out = ctx.createImageData(w, h);
   const d = out.data;
@@ -525,7 +524,10 @@ function drawMLNetwork(ctx, w, h, scrollT, pointer, pal) {
     { x: 0.84, ys: [0.34, 0.66] },
   ];
 
-  const waveX = (0.08 + scrollT * 0.84) * w;
+  // First half of scroll sweeps forward (left -> right); second half backpropagates (right -> left).
+  const isBackprop = scrollT > 0.5;
+  const passT = isBackprop ? 1 - (scrollT - 0.5) * 2 : scrollT * 2;
+  const waveX = (0.12 + passT * 0.76) * w;
 
   let hotLayer = -1;
   let hotIdx = -1;
@@ -552,11 +554,9 @@ function drawMLNetwork(ctx, w, h, scrollT, pointer, pal) {
         const y0 = A.ys[i] * h;
         const x1 = B.x * w;
         const y1 = B.ys[j] * h;
-        const midX = (x0 + x1) * 0.5;
-        const pulse = Math.exp(-Math.pow((midX - waveX) / (w * 0.10), 2)) * 0.34;
         const isHot = (l === hotLayer && i === hotIdx) || (l + 1 === hotLayer && j === hotIdx);
         const weight = 0.24 + hash2(i + l * 17, j + 11) * 0.38;
-        const density = Math.min(0.98, weight + pulse + (isHot ? 0.45 : 0));
+        const density = Math.min(0.98, weight + (isHot ? 0.45 : 0));
         drawDitheredSegment(d, w, h, x0, y0, x1, y1, isHot ? 1.2 : 0.85, density, pal);
       }
     }
@@ -566,10 +566,15 @@ function drawMLNetwork(ctx, w, h, scrollT, pointer, pal) {
     for (let i = 0; i < layers[l].ys.length; i++) {
       const nx = layers[l].x * w;
       const ny = layers[l].ys[i] * h;
-      const pulse = Math.exp(-Math.pow((nx - waveX) / (w * 0.08), 2)) * 0.35;
+      const pulse = Math.exp(-Math.pow((nx - waveX) / (w * 0.09), 2));
       const isHot = l === hotLayer && i === hotIdx;
-      drawDisk(d, w, h, nx, ny, isHot ? 4.8 : 4.0, 0.96, pal, true);
-      drawDisk(d, w, h, nx, ny, 1.5, Math.min(1, 0.72 + pulse + (isHot ? 0.3 : 0)), pal);
+      if (isBackprop && pulse > 0.2) {
+        drawDisk(d, w, h, nx, ny, 5.5, 0.42 * pulse, pal);
+      }
+      const outerR = 4.0 + pulse * 0.85 + (isHot ? 0.7 : 0);
+      const coreR = 1.4 + pulse * (isBackprop ? 1.3 : 1.6);
+      drawDisk(d, w, h, nx, ny, outerR, 0.96, pal, true);
+      drawDisk(d, w, h, nx, ny, coreR, Math.min(1, 0.65 + pulse * 0.35 + (isHot ? 0.3 : 0)), pal);
     }
   }
 
