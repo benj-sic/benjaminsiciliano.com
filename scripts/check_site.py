@@ -22,6 +22,7 @@ class SiteHTMLValidator(HTMLParser):
         self.stack: list[str] = []
         self.ids: list[str] = []
         self.bands: list[str] = []
+        self.meta: dict[str, str] = {}
         self.local_refs: list[tuple[str, str]] = []
         self.external_urls: list[str] = []
         self.errors: list[str] = []
@@ -30,6 +31,11 @@ class SiteHTMLValidator(HTMLParser):
         if tag not in self.VOID_TAGS:
             self.stack.append(tag)
         attr_map = dict(attrs)
+        if tag == "meta":
+            meta_key = attr_map.get("property") or attr_map.get("name")
+            meta_val = attr_map.get("content")
+            if meta_key and meta_val is not None:
+                self.meta[meta_key] = meta_val
         el_id = attr_map.get("id")
         if el_id:
             if el_id in self.ids:
@@ -90,6 +96,18 @@ def main() -> int:
     missing_ids = required_ids - set(parser.ids)
     if missing_ids:
         errors.append(f"Missing required element IDs: {sorted(missing_ids)}")
+
+    for key in ("og:title", "og:description", "og:image", "twitter:card", "twitter:title", "twitter:description", "twitter:image"):
+        if not parser.meta.get(key):
+            errors.append(f"Missing required meta tag: {key}")
+
+    site_prefix = "https://benjaminsiciliano.com/"
+    for key in ("og:image", "twitter:image"):
+        url = parser.meta.get(key, "")
+        if url.startswith(site_prefix):
+            rel = url[len(site_prefix):].split("?", 1)[0]
+            if not (ROOT / rel).exists():
+                errors.append(f"Broken {key} target: {url}")
 
     dither_js = (ROOT / "js" / "dither.js").read_text(encoding="utf-8")
     for band in parser.bands:
