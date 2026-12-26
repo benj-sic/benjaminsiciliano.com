@@ -320,6 +320,10 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
   margin: var(--space-xs) 0;
 }
 
+.dither-band--inline {
+  margin: var(--space-lg) 0;
+}
+
 .dither-canvas {
   display: block;
   width: 100%;
