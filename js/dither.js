@@ -534,7 +534,7 @@ function drawMLNetwork(ctx, w, h, scrollT, pointer, pal) {
 
   for (let y = 0; y < h; y++) {
     const fade = Math.sin((y / Math.max(1, h - 1)) * Math.PI);
-    const bgDensity = 0.025 * fade;
+    const bgDensity = 0.015 * fade;
     for (let x = 0; x < w; x++) {
       setPixel(d, (y * w + x) * 4, bgDensity > bayer(x, y) ? pal.ink : pal.bg);
     }
@@ -578,9 +578,12 @@ function drawMLNetwork(ctx, w, h, scrollT, pointer, pal) {
         const x1 = B.x * w;
         const y1 = B.ys[j] * h;
         const isHot = (l === hotLayer && i === hotIdx) || (l + 1 === hotLayer && j === hotIdx);
-        const weight = 0.24 + hash2(i + l * 17, j + 11) * 0.38;
-        const density = Math.min(0.98, weight + (isHot ? 0.45 : 0));
-        drawDitheredSegment(d, w, h, x0, y0, x1, y1, isHot ? 1.2 : 0.85, density, pal);
+        const wRand = hash2(i + l * 17, j + 11);
+        const strong = wRand > 0.58;
+        const weight = strong ? 0.72 + (wRand - 0.58) * 0.5 : 0.36 + wRand * 0.42;
+        const width = isHot ? 1.25 : strong ? 1.05 : 0.85;
+        const density = Math.min(0.98, weight + (isHot ? 0.35 : 0));
+        drawDitheredSegment(d, w, h, x0, y0, x1, y1, width, density, pal);
       }
     }
   }
