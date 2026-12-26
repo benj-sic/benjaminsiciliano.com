@@ -21,6 +21,7 @@ class SiteHTMLValidator(HTMLParser):
         super().__init__()
         self.stack: list[str] = []
         self.ids: list[str] = []
+        self.bands: list[str] = []
         self.local_refs: list[tuple[str, str]] = []
         self.external_urls: list[str] = []
         self.errors: list[str] = []
@@ -34,6 +35,10 @@ class SiteHTMLValidator(HTMLParser):
             if el_id in self.ids:
                 self.errors.append(f"Duplicate id: #{el_id}")
             self.ids.append(el_id)
+
+        band = attr_map.get("data-band")
+        if band:
+            self.bands.append(band)
 
         for key in ("href", "src"):
             val = attr_map.get(key)
@@ -86,12 +91,18 @@ def main() -> int:
     if missing_ids:
         errors.append(f"Missing required element IDs: {sorted(missing_ids)}")
 
+    dither_js = (ROOT / "js" / "dither.js").read_text(encoding="utf-8")
+    for band in parser.bands:
+        if not re.search(rf"\b{re.escape(band)}\s*:", dither_js):
+            errors.append(f"data-band='{band}' has no renderer registered in js/dither.js")
+
     forbidden = [
         (r"formspree\.io", "Leftover Formspree URL"),
         (r"\(\d{3}\)\s*\d{3}-\d{4}", "Phone number detected in HTML"),
         (r"react-scripts", "Leftover CRA reference"),
         (r"Scientist\s*&amp;\s*AI Engineer|Scientist\s*&\s*AI Engineer", "Unwanted tagline found"),
         (r"B\.\s*Siciliano", "Abbreviated brand name found"),
+        (r"\[source\]", "Unwanted [source] link label found"),
         (r"·", "Dot separator found in HTML"),
     ]
     for pattern, label in forbidden:
@@ -104,7 +115,7 @@ def main() -> int:
         return 1
 
     print(
-        f"OK: index.html valid ({len(parser.ids)} IDs, "
+        f"OK: index.html valid ({len(parser.ids)} IDs, {len(parser.bands)} bands, "
         f"{len(parser.local_refs)} local assets, {len(parser.external_urls)} external links)."
     )
     return 0
