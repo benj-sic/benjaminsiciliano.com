@@ -8,10 +8,9 @@ function applyTheme(theme) {
   document.documentElement.setAttribute('data-theme', theme);
   const btn = document.getElementById('theme-toggle');
   if (btn) {
-    const next = theme === 'dark' ? 'light' : 'dark';
-    btn.setAttribute('aria-label', `Switch to ${next} mode`);
-    const label = btn.querySelector('.theme-label');
-    if (label) label.textContent = theme === 'dark' ? 'Light' : 'Dark';
+    const label = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+    btn.setAttribute('aria-label', label);
+    btn.setAttribute('title', label);
   }
   window.dispatchEvent(new CustomEvent('themechange', { detail: { theme } }));
 }

@@ -81,16 +81,18 @@ def main() -> int:
         if not target.exists():
             errors.append(f"Broken local {key}: {ref}")
 
-    required_ids = {"identity", "experience", "publications", "code", "contact", "theme-toggle"}
+    required_ids = {"top", "work", "research", "engineering", "contact", "theme-toggle"}
     missing_ids = required_ids - set(parser.ids)
     if missing_ids:
         errors.append(f"Missing required element IDs: {sorted(missing_ids)}")
 
-    # Ensure no accidental PII phone numbers or leftover Formspree/CRA strings.
     forbidden = [
         (r"formspree\.io", "Leftover Formspree URL"),
         (r"\(\d{3}\)\s*\d{3}-\d{4}", "Phone number detected in HTML"),
         (r"react-scripts", "Leftover CRA reference"),
+        (r"Scientist\s*&amp;\s*AI Engineer|Scientist\s*&\s*AI Engineer", "Unwanted tagline found"),
+        (r"B\.\s*Siciliano", "Abbreviated brand name found"),
+        (r"·", "Dot separator found in HTML"),
     ]
     for pattern, label in forbidden:
         if re.search(pattern, html, re.IGNORECASE):

@@ -92,13 +92,12 @@ button:focus-visible {
 .brand {
   font-family: var(--font-mono);
   font-size: 0.8125rem;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.03em;
   text-decoration: none;
-  text-transform: uppercase;
   color: var(--fg);
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.6rem;
 }
 
 .brand-pixel {
@@ -118,10 +117,10 @@ button:focus-visible {
 .nav-links {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: 1.1rem;
   font-family: var(--font-mono);
   font-size: 0.75rem;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
 }
 
 .nav-links a {
@@ -138,15 +137,12 @@ button:focus-visible {
   background: transparent;
   color: var(--fg);
   border: 1px solid var(--border);
-  padding: 0.3rem 0.6rem;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  width: 34px;
+  height: 34px;
+  padding: 0;
   cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
+  display: inline-grid;
+  place-items: center;
   transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease;
 }
 
@@ -156,14 +152,23 @@ button:focus-visible {
   color: var(--bg);
 }
 
-.theme-dot {
-  width: 6px;
-  height: 6px;
-  background: currentColor;
-  display: inline-block;
+.theme-icon {
+  display: block;
 }
 
-/* Marginal depth rail (desktop only) */
+.icon-sun {
+  display: none;
+}
+
+[data-theme="dark"] .icon-moon {
+  display: none;
+}
+
+[data-theme="dark"] .icon-sun {
+  display: block;
+}
+
+/* Marginal section rail (desktop only) */
 .depth-rail {
   display: none;
 }
@@ -174,24 +179,15 @@ button:focus-visible {
     flex-direction: column;
     gap: 0.65rem;
     position: fixed;
-    left: max(1.5rem, calc((100vw - var(--measure)) / 2 - 12.5rem));
+    left: max(1.5rem, calc((100vw - var(--measure)) / 2 - 11.5rem));
     top: 50%;
     transform: translateY(-50%);
     font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    letter-spacing: 0.06em;
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
     color: var(--fg-faint);
     z-index: 20;
     user-select: none;
-  }
-
-  .depth-rail-header {
-    padding-bottom: 0.4rem;
-    border-bottom: 1px solid var(--border);
-    color: var(--fg-muted);
-    display: flex;
-    justify-content: space-between;
-    gap: 1rem;
   }
 
   .depth-rail a {
@@ -225,7 +221,7 @@ button:focus-visible {
 .page {
   max-width: var(--measure);
   margin: 0 auto;
-  padding: 0 1.5rem 5rem;
+  padding: 0 1.5rem 4.5rem;
 }
 
 .layer {
@@ -238,40 +234,16 @@ button:focus-visible {
   padding-bottom: var(--space-lg);
 }
 
-.layer-meta {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--fg-faint);
-  margin-bottom: var(--space-md);
-  padding-bottom: 0.6rem;
-  border-bottom: 1px solid var(--border);
-}
-
-.layer-index {
-  color: var(--fg);
-  font-weight: 500;
-}
-
-.layer-axis {
-  text-align: right;
-}
-
 /* Hero */
 .hero-grid {
   display: grid;
-  grid-template-columns: 1fr 148px;
+  grid-template-columns: 1fr 168px;
   gap: 2.25rem;
   align-items: start;
 }
 
 .hero-title {
-  margin: 0 0 0.5rem;
+  margin: 0 0 0.45rem;
   font-size: clamp(2rem, 4.2vw, 2.75rem);
   font-weight: 500;
   line-height: 1.12;
@@ -290,7 +262,7 @@ button:focus-visible {
   margin: 0 0 1.75rem;
   font-size: 1.03125rem;
   color: var(--fg);
-  max-width: 56ch;
+  max-width: 54ch;
 }
 
 .hero-links {
@@ -317,7 +289,7 @@ button:focus-visible {
 /* Dithered portrait */
 .portrait-frame {
   position: relative;
-  width: 148px;
+  width: 168px;
   aspect-ratio: 1 / 1;
   border: 1px solid var(--border);
   background: var(--bg-subtle);
@@ -330,7 +302,7 @@ button:focus-visible {
   height: 100%;
   object-fit: cover;
   display: block;
-  filter: grayscale(100%) contrast(1.1);
+  filter: grayscale(100%) contrast(1.08);
 }
 
 .portrait-frame canvas {
@@ -343,20 +315,9 @@ button:focus-visible {
   image-rendering: crisp-edges;
 }
 
-.portrait-caption {
-  margin-top: 0.45rem;
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  color: var(--fg-faint);
-  letter-spacing: 0.04em;
-  display: flex;
-  justify-content: space-between;
-}
-
 /* Dither transition bands */
 .dither-band {
-  margin: var(--space-sm) 0;
-  position: relative;
+  margin: var(--space-xs) 0;
 }
 
 .dither-canvas {
@@ -371,23 +332,12 @@ button:focus-visible {
 }
 
 .dither-canvas--tall {
-  height: 144px;
+  height: 148px;
 }
 
 .dither-canvas--basal {
-  height: 96px;
+  height: 92px;
   border-bottom: none;
-}
-
-.dither-readout {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-top: 0.45rem;
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.05em;
-  color: var(--fg-faint);
 }
 
 /* Section headings */
@@ -398,19 +348,19 @@ button:focus-visible {
   letter-spacing: -0.015em;
 }
 
-/* Experience timeline */
+/* Work timeline */
 .timeline {
   list-style: none;
   padding: 0;
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 2.25rem;
+  gap: 1.85rem;
 }
 
 .timeline-item {
   display: grid;
-  grid-template-columns: 152px 1fr;
+  grid-template-columns: 156px 1fr;
   gap: 1.25rem;
   align-items: baseline;
 }
@@ -427,13 +377,13 @@ button:focus-visible {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.35rem 0.65rem;
-  margin-bottom: 0.5rem;
+  gap: 0.25rem 0.7rem;
+  margin-bottom: 0.35rem;
 }
 
 .timeline-org {
   margin: 0;
-  font-size: 1.0625rem;
+  font-size: 1.03125rem;
   font-weight: 500;
 }
 
@@ -443,63 +393,14 @@ button:focus-visible {
   color: var(--fg-muted);
 }
 
-.timeline-points {
+.timeline-summary {
   margin: 0;
-  padding-left: 1.05rem;
   color: var(--fg-muted);
   font-size: 0.9375rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
+  max-width: 56ch;
 }
 
-.timeline-points li::marker {
-  color: var(--fg-faint);
-}
-
-.sub-block {
-  margin-top: 2.75rem;
-  padding-top: 1.75rem;
-  border-top: 1px solid var(--border);
-}
-
-.sub-heading {
-  margin: 0 0 1.1rem;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--fg-faint);
-}
-
-.edu-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.9rem;
-}
-
-.edu-item {
-  display: grid;
-  grid-template-columns: 152px 1fr;
-  gap: 1.25rem;
-  align-items: baseline;
-  font-size: 0.9375rem;
-}
-
-.edu-degree {
-  font-weight: 500;
-  color: var(--fg);
-}
-
-.edu-detail {
-  color: var(--fg-muted);
-}
-
-/* Publications */
+/* Research / Publications */
 .pub-list {
   list-style: none;
   padding: 0;
@@ -576,7 +477,7 @@ button:focus-visible {
   font-size: 0.8125rem;
 }
 
-/* Interests & Selected Code */
+/* Engineering */
 .interests-lead {
   margin: 0 0 2rem;
   font-size: 1rem;
@@ -623,7 +524,7 @@ button:focus-visible {
   font-family: var(--font-mono);
   font-size: 0.72rem;
   color: var(--fg-faint);
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
 }
 
 .repo-desc {
@@ -639,7 +540,7 @@ button:focus-visible {
   white-space: nowrap;
 }
 
-/* Contact / Basal footer */
+/* Contact footer */
 .layer-footer {
   padding-top: var(--space-md);
   padding-bottom: 1rem;
@@ -678,19 +579,6 @@ button:focus-visible {
   font-size: 0.8125rem;
 }
 
-.colophon {
-  margin-top: 2.75rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--border);
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: var(--fg-faint);
-}
-
 /* Responsive */
 @media (max-width: 680px) {
   .topbar-inner {
@@ -716,15 +604,14 @@ button:focus-visible {
 
   .portrait-wrap {
     order: -1;
-    width: 116px;
+    width: 132px;
   }
 
   .portrait-frame {
-    width: 116px;
+    width: 132px;
   }
 
   .timeline-item,
-  .edu-item,
   .repo-item {
     grid-template-columns: 1fr;
     gap: 0.35rem;
@@ -740,7 +627,7 @@ button:focus-visible {
   }
 
   .dither-canvas--tall {
-    height: 116px;
+    height: 120px;
   }
 }
 

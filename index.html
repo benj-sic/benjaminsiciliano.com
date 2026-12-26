@@ -3,15 +3,15 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Benjamin Siciliano, PhD — Scientist &amp; AI Engineer</title>
+    <title>Benjamin Siciliano, PhD</title>
     <meta
       name="description"
-      content="Benjamin Siciliano, PhD — AI engineer and computational biologist at FutureHouse. Experience, peer-reviewed publications, and open-source scientific software."
+      content="Benjamin Siciliano, PhD. Member of Technical Staff at FutureHouse. Work, research publications, and open-source scientific software."
     />
     <meta property="og:title" content="Benjamin Siciliano, PhD" />
     <meta
       property="og:description"
-      content="AI engineer and computational biologist at FutureHouse. Experience, peer-reviewed publications, and open-source scientific software."
+      content="Member of Technical Staff at FutureHouse. Work, research publications, and open-source scientific software."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://benjaminsiciliano.com/" />
@@ -38,19 +38,19 @@
     <link rel="stylesheet" href="css/main.css" />
   </head>
   <body>
-    <a class="skip-link" href="#identity">Skip to content</a>
+    <a class="skip-link" href="#top">Skip to content</a>
 
     <header class="topbar">
       <div class="topbar-inner">
-        <a class="brand" href="#identity">
+        <a class="brand" href="#top">
           <span class="brand-pixel" aria-hidden="true"></span>
-          <span>B. Siciliano</span>
+          <span>Benjamin Siciliano</span>
         </a>
         <div class="topbar-controls">
           <nav class="nav-links" aria-label="Primary">
-            <a href="#experience">Experience</a>
-            <a href="#publications">Publications</a>
-            <a href="#code">Code</a>
+            <a href="#work">Work</a>
+            <a href="#research">Research</a>
+            <a href="#engineering">Engineering</a>
             <a href="#contact">Contact</a>
           </nav>
           <button
@@ -59,39 +59,76 @@
             type="button"
             aria-label="Toggle color theme"
           >
-            <span class="theme-dot" aria-hidden="true"></span>
-            <span class="theme-label">Dark</span>
+            <!-- Pixel dither moon (visible in light mode) -->
+            <svg
+              class="theme-icon icon-moon"
+              viewBox="0 0 16 16"
+              width="16"
+              height="16"
+              shape-rendering="crispEdges"
+              aria-hidden="true"
+            >
+              <rect x="6" y="2" width="4" height="1" fill="currentColor" />
+              <rect x="4" y="3" width="3" height="1" fill="currentColor" />
+              <rect x="3" y="4" width="3" height="1" fill="currentColor" />
+              <rect x="2" y="5" width="3" height="2" fill="currentColor" />
+              <rect x="2" y="7" width="2" height="2" fill="currentColor" />
+              <rect x="5" y="7" width="1" height="1" fill="currentColor" opacity="0.45" />
+              <rect x="2" y="9" width="3" height="2" fill="currentColor" />
+              <rect x="5" y="10" width="1" height="1" fill="currentColor" opacity="0.45" />
+              <rect x="3" y="11" width="4" height="1" fill="currentColor" />
+              <rect x="4" y="12" width="6" height="1" fill="currentColor" />
+              <rect x="6" y="13" width="5" height="1" fill="currentColor" />
+              <rect x="11" y="11" width="2" height="1" fill="currentColor" />
+              <rect x="10" y="12" width="2" height="1" fill="currentColor" />
+              <rect x="12" y="10" width="1" height="1" fill="currentColor" opacity="0.55" />
+              <rect x="11" y="4" width="1" height="1" fill="currentColor" opacity="0.6" />
+              <rect x="13" y="6" width="1" height="1" fill="currentColor" opacity="0.45" />
+            </svg>
+            <!-- Pixel dither sun (visible in dark mode) -->
+            <svg
+              class="theme-icon icon-sun"
+              viewBox="0 0 16 16"
+              width="16"
+              height="16"
+              shape-rendering="crispEdges"
+              aria-hidden="true"
+            >
+              <rect x="7" y="1" width="2" height="2" fill="currentColor" />
+              <rect x="7" y="13" width="2" height="2" fill="currentColor" />
+              <rect x="1" y="7" width="2" height="2" fill="currentColor" />
+              <rect x="13" y="7" width="2" height="2" fill="currentColor" />
+              <rect x="3" y="3" width="1" height="1" fill="currentColor" />
+              <rect x="12" y="3" width="1" height="1" fill="currentColor" />
+              <rect x="3" y="12" width="1" height="1" fill="currentColor" />
+              <rect x="12" y="12" width="1" height="1" fill="currentColor" />
+              <rect x="6" y="4" width="4" height="1" fill="currentColor" />
+              <rect x="5" y="5" width="6" height="1" fill="currentColor" />
+              <rect x="4" y="6" width="8" height="4" fill="currentColor" />
+              <rect x="5" y="10" width="6" height="1" fill="currentColor" />
+              <rect x="6" y="11" width="4" height="1" fill="currentColor" />
+              <rect x="6" y="6" width="1" height="1" fill="var(--bg)" opacity="0.35" />
+              <rect x="8" y="8" width="1" height="1" fill="var(--bg)" opacity="0.35" />
+              <rect x="9" y="6" width="1" height="1" fill="var(--bg)" opacity="0.35" />
+            </svg>
           </button>
         </div>
       </div>
     </header>
 
-    <aside class="depth-rail" aria-label="Abstraction layers">
-      <div class="depth-rail-header">
-        <span>DEPTH</span>
-        <span id="depth-value">0.00</span>
-      </div>
-      <a href="#identity" aria-current="true"><span class="depth-pip"></span>00 IDENTITY</a>
-      <a href="#experience"><span class="depth-pip"></span>01 SYSTEMS</a>
-      <a href="#publications"><span class="depth-pip"></span>02 SEQUENCES</a>
-      <a href="#code"><span class="depth-pip"></span>03 WEIGHTS</a>
-      <a href="#contact"><span class="depth-pip"></span>04 GROUND</a>
+    <aside class="depth-rail" aria-label="Sections">
+      <a href="#work"><span class="depth-pip"></span>Work</a>
+      <a href="#research"><span class="depth-pip"></span>Research</a>
+      <a href="#engineering"><span class="depth-pip"></span>Engineering</a>
+      <a href="#contact"><span class="depth-pip"></span>Contact</a>
     </aside>
 
     <main class="page">
-      <!-- 00: Organism / Application Layer -->
-      <section id="identity" class="layer layer-hero">
-        <div class="layer-meta">
-          <span class="layer-index">00 / IDENTITY</span>
-          <span class="layer-axis">ORGANISM · APPLICATION</span>
-        </div>
-
+      <section id="top" class="layer layer-hero">
         <div class="hero-grid">
           <div>
             <h1 class="hero-title">Benjamin Siciliano, PhD</h1>
-            <p class="hero-role">
-              Member of Technical Staff, FutureHouse — Scientist &amp; AI Engineer
-            </p>
+            <p class="hero-role">Member of Technical Staff, FutureHouse</p>
             <p class="hero-bio">
               I build open-source AI tools and scientific software at FutureHouse to help
               researchers tackle hard biological problems. Trained as a PhD neuropharmacologist
@@ -135,36 +172,21 @@
                 id="portrait-img"
                 src="assets/BS_headshot.jpeg"
                 alt="Portrait of Benjamin Siciliano"
-                width="148"
-                height="148"
+                width="168"
+                height="168"
               />
               <canvas id="portrait-canvas" aria-hidden="true"></canvas>
-            </div>
-            <div class="portrait-caption" aria-hidden="true">
-              <span>BAYER 8×8</span>
-              <span>1-BIT</span>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Transition 00 -> 01: Cells & Networks -->
       <div class="dither-band" aria-hidden="true">
-        <canvas class="dither-canvas" data-band="systems"></canvas>
-        <div class="dither-readout">
-          <span>CELLS · COUPLED SYSTEMS</span>
-          <span>LAYER 00 → 01</span>
-        </div>
+        <canvas class="dither-canvas dither-canvas--tall" data-band="ppi"></canvas>
       </div>
 
-      <!-- 01: Experience & Education -->
-      <section id="experience" class="layer">
-        <div class="layer-meta">
-          <span class="layer-index">01 / EXPERIENCE</span>
-          <span class="layer-axis">CELLS · SYSTEMS</span>
-        </div>
-
-        <h2 class="section-heading">Experience</h2>
+      <section id="work" class="layer">
+        <h2 class="section-heading">Work</h2>
 
         <ol class="timeline">
           <li class="timeline-item">
@@ -181,12 +203,10 @@
                 </h3>
                 <span class="timeline-role">Member of Technical Staff</span>
               </div>
-              <ul class="timeline-points">
-                <li>
-                  Developing open-source AI tools and agent infrastructure that enable academic
-                  researchers to apply language models to ambitious scientific challenges.
-                </li>
-              </ul>
+              <p class="timeline-summary">
+                Building open-source AI tools and agent infrastructure that help academic
+                researchers apply language models to ambitious scientific problems.
+              </p>
             </div>
           </li>
 
@@ -197,26 +217,11 @@
                 <h3 class="timeline-org">Certara</h3>
                 <span class="timeline-role">Client Solutions Architect</span>
               </div>
-              <ul class="timeline-points">
-                <li>
-                  Engineered and deployed a Python harness customizing medical and regulatory
-                  templates with locally served open-weight models, cutting document effort by
-                  60% in production.
-                </li>
-                <li>
-                  Architected a claim-decomposition LLM judge that aligned more closely with
-                  expert review than lexical metrics to evaluate models, inference parameters,
-                  and prompts.
-                </li>
-                <li>
-                  Benchmarked VLM, OCR, and document-structure pipelines, identifying an approach
-                  that outperformed the production baseline by 70% and moved into adoption.
-                </li>
-                <li>
-                  Prototyped a human-in-the-loop curation system combining LLM extraction,
-                  automated judging, and embedding search for gold-standard scientific datasets.
-                </li>
-              </ul>
+              <p class="timeline-summary">
+                Deployed locally served open-weight LLM workflows for medical and regulatory
+                writing, built claim-decomposition LLM judges, and benchmarked VLM and OCR
+                document-structure pipelines.
+              </p>
             </div>
           </li>
 
@@ -227,17 +232,10 @@
                 <h3 class="timeline-org">Radyus R&amp;D</h3>
                 <span class="timeline-role">Project Lead</span>
               </div>
-              <ul class="timeline-points">
-                <li>
-                  Directed technical delivery across concurrent biotech programs, coordinating
-                  multidisciplinary teams, dependencies, and external partners through standby
-                  and restart phases.
-                </li>
-                <li>
-                  Built an NLP pipeline analyzing the public corpus of FDA Complete Response
-                  Letters to surface recurring regulatory deficiencies for development strategy.
-                </li>
-              </ul>
+              <p class="timeline-summary">
+                Directed technical delivery across concurrent biotech programs and built an NLP
+                pipeline analyzing the public corpus of FDA Complete Response Letters.
+              </p>
             </div>
           </li>
 
@@ -246,69 +244,34 @@
             <div>
               <div class="timeline-header">
                 <h3 class="timeline-org">Emory University</h3>
-                <span class="timeline-role">PhD Researcher, Molecular &amp; Systems Pharmacology</span>
+                <span class="timeline-role">PhD, Molecular &amp; Systems Pharmacology</span>
               </div>
-              <ul class="timeline-points">
-                <li>
-                  Architected the lab's standard R pipeline for RNA-seq spanning raw FASTQ
-                  processing, quantification, differential expression, enrichment, and network
-                  analysis.
-                </li>
-                <li>
-                  Built reproducible multi-omics workflows integrating transcriptomic,
-                  epitranscriptomic, and kinomic datasets across neuropsychiatric and
-                  neurodegenerative disease models.
-                </li>
-                <li>
-                  Connected GWAS loci, disease signatures, and perturbational datasets to
-                  prioritize therapeutic targets and candidate compounds.
-                </li>
-              </ul>
+              <p class="timeline-summary">
+                Architected reproducible RNA-seq and multi-omics workflows integrating
+                transcriptomic, epitranscriptomic, and kinomic data to map disease mechanisms
+                and prioritize therapeutic targets.
+              </p>
+            </div>
+          </li>
+
+          <li class="timeline-item">
+            <span class="timeline-date">2016 – 2020</span>
+            <div>
+              <div class="timeline-header">
+                <h3 class="timeline-org">Bucknell University</h3>
+                <span class="timeline-role">BS, Biology</span>
+              </div>
             </div>
           </li>
         </ol>
-
-        <div class="sub-block">
-          <h3 class="sub-heading">Education</h3>
-          <ul class="edu-list">
-            <li class="edu-item">
-              <span class="timeline-date">2020 – 2025</span>
-              <div>
-                <span class="edu-degree">PhD, Biological and Biomedical Sciences</span>
-                <span class="edu-detail">
-                  — Emory University (Molecular &amp; Systems Pharmacology; Computational Biology
-                  &amp; Bioinformatics)
-                </span>
-              </div>
-            </li>
-            <li class="edu-item">
-              <span class="timeline-date">2016 – 2020</span>
-              <div>
-                <span class="edu-degree">BS, Biology</span>
-                <span class="edu-detail">— Bucknell University</span>
-              </div>
-            </li>
-          </ul>
-        </div>
       </section>
 
-      <!-- Transition 01 -> 02: DNA / Token Sequences -->
       <div class="dither-band" aria-hidden="true">
         <canvas class="dither-canvas" data-band="sequences"></canvas>
-        <div class="dither-readout">
-          <span>NUCLEOTIDES · TOKEN STREAMS</span>
-          <span>LAYER 01 → 02</span>
-        </div>
       </div>
 
-      <!-- 02: Publications -->
-      <section id="publications" class="layer">
-        <div class="layer-meta">
-          <span class="layer-index">02 / PUBLICATIONS</span>
-          <span class="layer-axis">DNA · PIPELINES</span>
-        </div>
-
-        <h2 class="section-heading">Peer-Reviewed Publications</h2>
+      <section id="research" class="layer">
+        <h2 class="section-heading">Research</h2>
 
         <ol class="pub-list">
           <li class="pub-item">
@@ -329,7 +292,7 @@
               </p>
               <div class="pub-venue">
                 <span class="pub-journal">Scientific Reports</span>
-                <span>DOI: 10.1038/s41598-025-29334-2</span>
+                <span>10.1038/s41598-025-29334-2</span>
               </div>
             </div>
           </li>
@@ -351,7 +314,7 @@
               </p>
               <div class="pub-venue">
                 <span class="pub-journal">Advanced Science</span>
-                <span>DOI: 10.1002/advs.202508519</span>
+                <span>10.1002/advs.202508519</span>
               </div>
             </div>
           </li>
@@ -374,7 +337,7 @@
               </p>
               <div class="pub-venue">
                 <span class="pub-journal">Brain, Behavior, &amp; Immunity - Health</span>
-                <span>DOI: 10.1016/j.bbih.2025.101044</span>
+                <span>10.1016/j.bbih.2025.101044</span>
               </div>
             </div>
           </li>
@@ -397,7 +360,7 @@
               </p>
               <div class="pub-venue">
                 <span class="pub-journal">Advanced Materials Technologies</span>
-                <span>DOI: 10.1002/admt.202400473</span>
+                <span>10.1002/admt.202400473</span>
               </div>
             </div>
           </li>
@@ -417,7 +380,7 @@
               <p class="pub-authors">Niu W., <strong>Siciliano B.</strong>, Wen Z.</p>
               <div class="pub-venue">
                 <span class="pub-journal">World Journal of Pediatrics</span>
-                <span>DOI: 10.1007/s12519-022-00576-8</span>
+                <span>10.1007/s12519-022-00576-8</span>
               </div>
             </div>
           </li>
@@ -440,7 +403,7 @@
               </p>
               <div class="pub-venue">
                 <span class="pub-journal">PNAS</span>
-                <span>DOI: 10.1073/pnas.2008381117</span>
+                <span>10.1073/pnas.2008381117</span>
               </div>
             </div>
           </li>
@@ -451,34 +414,22 @@
             href="https://scholar.google.com/citations?hl=en&user=aobn36kAAAAJ"
             target="_blank"
             rel="noopener noreferrer"
-            >Full citation record on Google Scholar →</a
+            >Google Scholar →</a
           >
         </p>
       </section>
 
-      <!-- Transition 02 -> 03: Atomic Orbitals & Neural Weights -->
       <div class="dither-band" aria-hidden="true">
         <canvas class="dither-canvas dither-canvas--tall" data-band="weights"></canvas>
-        <div class="dither-readout">
-          <span data-readout="weights">QUANTIZED MATRIX · 2P ORBITAL</span>
-          <span>LAYER 02 → 03</span>
-        </div>
       </div>
 
-      <!-- 03: Interests & Selected Code -->
-      <section id="code" class="layer">
-        <div class="layer-meta">
-          <span class="layer-index">03 / INTERESTS &amp; CODE</span>
-          <span class="layer-axis">ATOMS · WEIGHTS</span>
-        </div>
-
-        <h2 class="section-heading">Interests &amp; Selected Code</h2>
+      <section id="engineering" class="layer">
+        <h2 class="section-heading">Engineering</h2>
 
         <p class="interests-lead">
-          My engineering and research sit where scientific rigor meets deployable systems:
-          evaluation harnesses and judges for scientific AI, open-weight local inference,
-          reproducible multi-omics pipelines, and software that compresses messy biological and
-          regulatory corpora into structured decisions.
+          I focus on evaluation harnesses and judges for scientific AI, open-weight local
+          inference, reproducible multi-omics pipelines, and tools that compress messy biological
+          and regulatory corpora into structured decisions.
         </p>
 
         <ul class="repo-list">
@@ -491,7 +442,7 @@
                 rel="noopener noreferrer"
                 >omics-runner</a
               >
-              <span class="repo-lang">Python · Ollama · PyDESeq2</span>
+              <span class="repo-lang">Python, Ollama, PyDESeq2</span>
             </div>
             <p class="repo-desc">
               CLI agent that executes end-to-end differential expression analysis on NCBI GEO
@@ -508,7 +459,7 @@
                 rel="noopener noreferrer"
                 >fda-crl-analysis</a
               >
-              <span class="repo-lang">Python · LLM + ML</span>
+              <span class="repo-lang">Python, LLM, ML</span>
             </div>
             <p class="repo-desc">
               Hybrid LLM classification and logistic-regression filtering pipeline quantifying
@@ -525,7 +476,7 @@
                 rel="noopener noreferrer"
                 >atlanta-biotech-network</a
               >
-              <span class="repo-lang">JavaScript · D3 · NetworkX</span>
+              <span class="repo-lang">JavaScript, D3, NetworkX</span>
             </div>
             <p class="repo-desc">
               Interactive force-directed map and graph analysis of Atlanta's biotech startups,
@@ -549,7 +500,7 @@
                 rel="noopener noreferrer"
                 >fto-navigator</a
               >
-              <span class="repo-lang">Python · FastAPI · React</span>
+              <span class="repo-lang">Python, FastAPI, React</span>
             </div>
             <p class="repo-desc">
               Web tool querying USPTO patent records to score Freedom-to-Operate conflicts and
@@ -560,23 +511,16 @@
 
         <p class="section-foot-link">
           <a href="https://github.com/benj-sic" target="_blank" rel="noopener noreferrer"
-            >All public repositories on GitHub →</a
+            >GitHub →</a
           >
         </p>
       </section>
 
-      <!-- Transition 03 -> 04: Basal Ground -->
       <div class="dither-band" aria-hidden="true">
         <canvas class="dither-canvas dither-canvas--basal" data-band="basal"></canvas>
       </div>
 
-      <!-- 04: Contact / Basal Footer -->
       <footer id="contact" class="layer layer-footer">
-        <div class="layer-meta">
-          <span class="layer-index">04 / CONTACT</span>
-          <span class="layer-axis">BASAL · 1-BIT</span>
-        </div>
-
         <div class="contact-grid">
           <a class="contact-email" href="mailto:ben.siciliano@gmail.com"
             >ben.siciliano@gmail.com</a
@@ -609,11 +553,6 @@
               >
             </li>
           </ul>
-        </div>
-
-        <div class="colophon">
-          <span>Benjamin Siciliano, PhD</span>
-          <span>Static HTML · CSS · 2D Canvas Bayer Dither</span>
         </div>
       </footer>
     </main>
