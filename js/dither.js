@@ -567,69 +567,140 @@ function drawMLNetwork(ctx, w, h, scrollT, pointer, pal) {
   ctx.putImageData(out, 0, 0);
 }
 
-// Band 5: Solid sculpted d and f electron orbital shapes (dz^2, dxy, fz^3, f-rosette).
+// Band 5: Rotating 3D d and f electron orbitals (dz^2, dxy, fz^3, f-rosette) with quantum uncertainty on scroll/hover.
 function drawOrbitals(ctx, w, h, scrollT, pointer, pal) {
   const out = ctx.createImageData(w, h);
   const d = out.data;
 
   const cy = h * 0.50;
-  const baseScale = h * 0.42;
-  const tilt = (scrollT - 0.5) * 0.65;
+  const baseScale = h * 0.43;
   const orbitals = [
-    { x: w * 0.15, kind: 'dz2' },
-    { x: w * 0.38, kind: 'dxy' },
-    { x: w * 0.62, kind: 'fz3' },
-    { x: w * 0.85, kind: 'f6' },
+    { x: w * 0.15, kind: 'dz2', baseYaw: 0.25, basePitch: 0.42 },
+    { x: w * 0.38, kind: 'dxy', baseYaw: -0.35, basePitch: 0.32 },
+    { x: w * 0.62, kind: 'fz3', baseYaw: 0.20, basePitch: 0.38 },
+    { x: w * 0.85, kind: 'f6', baseYaw: -0.25, basePitch: 0.36 },
   ];
 
-  // Precompute hover state per orbital so only hovered orbital lobes respond.
-  const hovered = orbitals.map((orb) =>
-    pointer ? Math.hypot(pointer.x - orb.x, pointer.y - cy) < baseScale * 1.05 : false
-  );
+  function evalOrbital(kind, nx, ny, nz) {
+    if (kind === 'dz2') {
+      const y = 0.5 * (3 * ny * ny - 1);
+      return { val: y, lobeR: Math.pow(Math.abs(y), 0.82) * 0.96 };
+    }
+    if (kind === 'dxy') {
+      const y = 2 * nx * ny;
+      return { val: y, lobeR: Math.pow(Math.abs(y), 0.80) * 0.98 };
+    }
+    if (kind === 'fz3') {
+      const y = 0.5 * (5 * ny * ny * ny - 3 * ny);
+      return { val: y, lobeR: Math.pow(Math.abs(y), 0.78) * 0.96 };
+    }
+    const y = nx * (nx * nx - 3 * ny * ny);
+    return { val: y, lobeR: Math.pow(Math.abs(y), 0.76) * 0.98 };
+  }
 
+  // Precompute 3D rotation and hover state per orbital (only hovered orbital responds to pointer).
+  const scrollSpin = (scrollT - 0.5) * Math.PI * 1.15;
+  const scrollSeed = Math.floor(scrollT * 48);
+  const ptrSeed = pointer ? Math.floor(pointer.x * 0.5) * 31 + Math.floor(pointer.y * 0.5) * 17 : 0;
+
+  const states = orbitals.map((orb, k) => {
+    const dxp = pointer ? (pointer.x - orb.x) / baseScale : 99;
+    const dyp = pointer ? (pointer.y - cy) / baseScale : 99;
+    const isHot = Math.hypot(dxp, dyp) < 1.05;
+    const dir = k % 2 === 0 ? 1 : -1;
+    const yaw = orb.baseYaw + scrollSpin * dir + (isHot ? dxp * 0.75 : 0);
+    const pitch = orb.basePitch + Math.sin(scrollT * Math.PI) * 0.22 * dir + (isHot ? dyp * 0.65 : 0);
+    return {
+      x: orb.x,
+      kind: orb.kind,
+      isHot,
+      scale: isHot ? baseScale * 1.05 : baseScale,
+      cyaw: Math.cos(yaw),
+      syaw: Math.sin(yaw),
+      cpitch: Math.cos(pitch),
+      spitch: Math.sin(pitch),
+    };
+  });
+
+  // Initialize subtle vertical-fade background.
   for (let y = 0; y < h; y++) {
     const fade = Math.sin((y / Math.max(1, h - 1)) * Math.PI);
+    const bgDensity = 0.015 * fade;
     for (let x = 0; x < w; x++) {
-      let density = 0.015 * fade;
-
-      for (let k = 0; k < orbitals.length; k++) {
-        const orb = orbitals[k];
-        const isHot = hovered[k];
-        const scale = isHot ? baseScale * 1.06 : baseScale;
-        const dx = (x - orb.x) / scale;
-        const dy = (y - cy) / scale;
-        const r = Math.hypot(dx, dy);
-        if (r > 1.08) continue;
-
-        const theta = Math.atan2(dy, dx) + tilt * (k % 2 === 0 ? 1 : -1);
-        const c = Math.cos(theta - Math.PI * 0.5);
-        let lobeR = 0;
-
-        if (orb.kind === 'dz2') {
-          lobeR = Math.abs(3 * c * c - 1) * 0.49;
-        } else if (orb.kind === 'dxy') {
-          lobeR = Math.abs(Math.sin(2 * theta)) * 0.96;
-        } else if (orb.kind === 'fz3') {
-          lobeR = Math.abs(5 * c * c * c - 3 * c) * 0.49;
-        } else {
-          lobeR = Math.abs(Math.sin(3 * theta)) * 0.96;
-        }
-
-        if (r <= lobeR && lobeR > 0.04) {
-          // Solid sculpted shading: bright dense interior + crisp rim, fuller solid on hover.
-          const edgeRatio = r / lobeR;
-          const rim = edgeRatio > 0.84 ? 0.98 : 0.72 + (1 - edgeRatio) * 0.24;
-          const solid = isHot ? Math.min(1, rim + 0.24) : rim;
-          density = Math.max(density, solid);
-        }
-      }
-
-      setPixel(d, (y * w + x) * 4, density > bayer(x, y) ? pal.ink : pal.bg);
+      setPixel(d, (y * w + x) * 4, bgDensity > bayer(x, y) ? pal.ink : pal.bg);
     }
   }
 
-  for (const orb of orbitals) {
-    drawDisk(d, w, h, orb.x, cy, 1.35, 1.0, pal);
+  const STEPS = 14;
+  const DZ = 2 / STEPS;
+
+  for (let k = 0; k < states.length; k++) {
+    const st = states[k];
+    const pad = Math.ceil(st.scale * 1.08);
+    const minX = Math.max(0, Math.floor(st.x - pad));
+    const maxX = Math.min(w - 1, Math.ceil(st.x + pad));
+    const minY = Math.max(0, Math.floor(cy - pad));
+    const maxY = Math.min(h - 1, Math.ceil(cy + pad));
+
+    for (let y = minY; y <= maxY; y++) {
+      const sy = (y - cy) / st.scale;
+      for (let x = minX; x <= maxX; x++) {
+        const sx = (x - st.x) / st.scale;
+        const r2 = sx * sx + sy * sy;
+        if (r2 > 1.08) continue;
+
+        let hitZ = null;
+        let hitVal = 0;
+        let hitEdge = 0;
+
+        // Front-to-back 3D raymarch along z to capture true perspective & self-occlusion.
+        for (let s = 0; s <= STEPS; s++) {
+          const sz = 1.0 - s * DZ;
+          const r = Math.sqrt(r2 + sz * sz);
+          if (r < 0.03 || r > 1.04) continue;
+
+          // Rotate ray point into orbital local frame: Ry(yaw) then Rx(pitch).
+          const x1 = sx * st.cyaw + sz * st.syaw;
+          const z1 = -sx * st.syaw + sz * st.cyaw;
+          const y2 = sy * st.cpitch - z1 * st.spitch;
+          const z2 = sy * st.spitch + z1 * st.cpitch;
+
+          const invR = 1 / r;
+          const { val, lobeR } = evalOrbital(st.kind, x1 * invR, y2 * invR, z2 * invR);
+          if (r <= lobeR && lobeR > 0.05) {
+            hitZ = sz;
+            hitVal = val;
+            hitEdge = r / lobeR;
+            break;
+          }
+        }
+
+        if (hitZ === null) continue;
+
+        // Sculpted 3D shading: depth cue (front brighter than back) + directional highlight + phase tint.
+        const depthShade = 0.56 + (hitZ + 1) * 0.20;
+        const light = Math.max(0, (-sx * 0.35 - sy * 0.45 + hitZ * 0.82));
+        const phaseTint = hitVal >= 0 ? 0.08 : -0.06;
+        const rim = hitEdge > 0.82 ? 0.14 : 0;
+        let density = Math.max(0.28, Math.min(0.98, depthShade + light * 0.22 + phaseTint + rim));
+
+        // Subtle quantum uncertainty on scroll; stronger probabilistic cloud + measurement focus on hover.
+        if (st.isHot) {
+          const qNoise = hash2(x * 7 + ptrSeed + k * 19, y * 11 + scrollSeed);
+          const pd = Math.hypot(x - pointer.x, y - pointer.y);
+          const collapse = pd < 10 ? (1 - pd / 10) * 0.35 : 0;
+          density = Math.min(1, density * (0.68 + qNoise * 0.56) + collapse);
+        } else {
+          const qFlicker = hash2(x * 5 + scrollSeed + k * 23, y * 9 + scrollSeed);
+          if (qFlicker > 0.94) density = Math.min(1, density + 0.22);
+        }
+
+        const idx = (y * w + x) * 4;
+        setPixel(d, idx, density > bayer(x, y) ? pal.ink : pal.bg);
+      }
+    }
+
+    drawDisk(d, w, h, st.x, cy, 1.35, 1.0, pal);
   }
 
   ctx.putImageData(out, 0, 0);
