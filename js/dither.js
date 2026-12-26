@@ -1,4 +1,11 @@
-// 8x8 Bayer ordered dithering matrix (normalized 0..63 / 64).
+// 4x4 and 8x8 Bayer ordered dithering matrices.
+const BAYER4 = [
+  0, 8, 2, 10,
+  12, 4, 14, 6,
+  3, 11, 1, 9,
+  15, 7, 13, 5,
+].map((v) => (v + 0.5) / 16);
+
 const BAYER8 = [
   0, 32, 8, 40, 2, 34, 10, 42,
   48, 16, 56, 24, 50, 18, 58, 26,
@@ -9,6 +16,10 @@ const BAYER8 = [
   15, 47, 7, 39, 13, 45, 5, 37,
   63, 31, 55, 23, 61, 29, 53, 21,
 ].map((v) => (v + 0.5) / 64);
+
+function bayer4(x, y) {
+  return BAYER4[((y & 3) << 2) | (x & 3)];
+}
 
 function bayer(x, y) {
   return BAYER8[((y & 7) << 3) | (x & 7)];
@@ -33,7 +44,6 @@ function readPalette() {
   return {
     bg: parseHex(styles.getPropertyValue('--dither-bg') || '#f6f6f3'),
     ink: parseHex(styles.getPropertyValue('--dither-ink') || '#111114'),
-    mid: parseHex(styles.getPropertyValue('--dither-mid') || '#7a7a84'),
   };
 }
 
@@ -54,27 +64,61 @@ function hash2(x, y) {
   return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
 }
 
-function drawLine(d, w, h, x0, y0, x1, y1, rgb, step = 1) {
+function drawDitheredSegment(d, w, h, x0, y0, x1, y1, width, density, pal) {
   const dist = Math.hypot(x1 - x0, y1 - y0);
-  const count = Math.max(1, Math.ceil(dist));
-  for (let s = 0; s <= count; s += step) {
-    const t = s / count;
-    const x = Math.round(x0 + (x1 - x0) * t);
-    const y = Math.round(y0 + (y1 - y0) * t);
-    if (x >= 0 && x < w && y >= 0 && y < h) {
-      setPixel(d, (y * w + x) * 4, rgb);
+  const steps = Math.max(1, Math.ceil(dist * 1.5));
+  const half = Math.ceil(width);
+  for (let s = 0; s <= steps; s++) {
+    const t = s / steps;
+    const cx = x0 + (x1 - x0) * t;
+    const cy = y0 + (y1 - y0) * t;
+    for (let dy = -half; dy <= half; dy++) {
+      for (let dx = -half; dx <= half; dx++) {
+        const px = Math.round(cx + dx);
+        const py = Math.round(cy + dy);
+        if (px < 0 || px >= w || py < 0 || py >= h) continue;
+        const r = Math.hypot(px - cx, py - cy);
+        if (r <= width) {
+          const falloff = 1 - r / (width + 0.5);
+          if (density * falloff > bayer(px, py)) {
+            setPixel(d, (py * w + px) * 4, pal.ink);
+          }
+        }
+      }
     }
   }
 }
 
-// High-resolution ordered-dither portrait (4-level default, 8-level under pointer).
+function drawDisk(d, w, h, cx, cy, radius, density, pal, hollow = false) {
+  const pad = Math.ceil(radius + 2);
+  const minX = Math.max(0, Math.floor(cx - pad));
+  const maxX = Math.min(w - 1, Math.ceil(cx + pad));
+  const minY = Math.max(0, Math.floor(cy - pad));
+  const maxY = Math.min(h - 1, Math.ceil(cy + pad));
+  for (let y = minY; y <= maxY; y++) {
+    for (let x = minX; x <= maxX; x++) {
+      const r = Math.hypot(x - cx, y - cy);
+      if (r <= radius) {
+        const idx = (y * w + x) * 4;
+        if (hollow && r < radius - 1.3) {
+          const inner = density * 0.35;
+          setPixel(d, idx, inner > bayer(x, y) ? pal.ink : pal.bg);
+        } else if (density > bayer(x, y)) {
+          setPixel(d, idx, pal.ink);
+        }
+      }
+    }
+  }
+}
+
+// High-resolution Retina portrait with fine 4x4 ordered Bayer dithering (16 tonal levels).
 export function initPortrait() {
   const img = document.getElementById('portrait-img');
   const canvas = document.getElementById('portrait-canvas');
   if (!img || !canvas) return;
 
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  const GRID = 224;
+  const GRID = 336;
   canvas.width = GRID;
   canvas.height = GRID;
 
@@ -97,7 +141,7 @@ export function initPortrait() {
       const g = src[i * 4 + 1];
       const b = src[i * 4 + 2];
       let v = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-      v = Math.max(0, Math.min(1, (v - 0.5) * 1.12 + 0.52));
+      v = Math.max(0, Math.min(1, (v - 0.5) * 1.08 + 0.51));
       lumaMap[i] = v;
     }
   }
@@ -109,35 +153,36 @@ export function initPortrait() {
     const out = ctx.createImageData(GRID, GRID);
     const d = out.data;
 
-    // Precompute quantized palette ramps for crisp ordered dithering.
-    const ramp4 = [0, 1 / 3, 2 / 3, 1].map((t) => lerpRgb(pal.bg, pal.ink, t));
-    const ramp8 = [0, 1 / 7, 2 / 7, 3 / 7, 4 / 7, 5 / 7, 6 / 7, 1].map((t) =>
-      lerpRgb(pal.bg, pal.ink, t)
-    );
+    const LEVELS = 15;
+    const ramp = [];
+    for (let k = 0; k <= LEVELS; k++) {
+      ramp.push(lerpRgb(pal.bg, pal.ink, k / LEVELS));
+    }
 
     for (let y = 0; y < GRID; y++) {
       for (let x = 0; x < GRID; x++) {
         const i = y * GRID + x;
         const luma = lumaMap[i];
         const density = isDark ? luma : 1 - luma;
-        const threshold = bayer(x, y);
 
-        let fine = false;
+        let smooth = false;
         if (pointer && !prefersReducedMotion()) {
           const dx = x - pointer.x;
           const dy = y - pointer.y;
-          if (dx * dx + dy * dy < 2600) {
-            fine = true;
+          if (dx * dx + dy * dy < 5400) {
+            smooth = true;
           }
         }
 
-        const ramp = fine ? ramp8 : ramp4;
-        const levels = ramp.length - 1;
-        const scaled = density * levels;
-        const lo = Math.min(levels, Math.floor(scaled));
-        const frac = scaled - lo;
-        const picked = frac > threshold && lo < levels ? lo + 1 : lo;
-        setPixel(d, i * 4, ramp[picked]);
+        if (smooth) {
+          setPixel(d, i * 4, lerpRgb(pal.bg, pal.ink, density));
+        } else {
+          const scaled = density * LEVELS;
+          const lo = Math.min(LEVELS, Math.floor(scaled));
+          const frac = scaled - lo;
+          const picked = frac > bayer4(x, y) && lo < LEVELS ? lo + 1 : lo;
+          setPixel(d, i * 4, ramp[picked]);
+        }
       }
     }
     ctx.putImageData(out, 0, 0);
@@ -172,149 +217,140 @@ export function initPortrait() {
   window.addEventListener('themechange', render);
 }
 
-// Band 01: Protein-protein interaction (PPI) network with hubs, clusters, and pixel edges.
-const PPI_NODES = [
-  // Three hub proteins (indices 0, 1, 2)
-  { x: 0.22, y: 0.48, r: 5.5, hub: true },
-  { x: 0.51, y: 0.46, r: 6.2, hub: true },
-  { x: 0.79, y: 0.52, r: 5.4, hub: true },
-  // Left complex interactors (3..8)
-  { x: 0.08, y: 0.30, r: 2.6 },
-  { x: 0.12, y: 0.68, r: 2.8 },
-  { x: 0.19, y: 0.21, r: 3.1 },
-  { x: 0.28, y: 0.76, r: 2.7 },
-  { x: 0.33, y: 0.30, r: 3.4 },
-  { x: 0.05, y: 0.53, r: 2.2 },
-  // Center hub interactors & bridges (9..15)
-  { x: 0.39, y: 0.58, r: 3.3 },
-  { x: 0.44, y: 0.22, r: 2.8 },
-  { x: 0.54, y: 0.79, r: 3.2 },
-  { x: 0.61, y: 0.25, r: 3.0 },
-  { x: 0.65, y: 0.56, r: 3.5 },
-  { x: 0.46, y: 0.72, r: 2.4 },
-  { x: 0.58, y: 0.69, r: 2.5 },
-  // Right complex interactors (16..22)
-  { x: 0.72, y: 0.24, r: 2.7 },
-  { x: 0.74, y: 0.78, r: 2.9 },
-  { x: 0.85, y: 0.26, r: 3.1 },
-  { x: 0.90, y: 0.44, r: 2.6 },
-  { x: 0.88, y: 0.74, r: 3.0 },
-  { x: 0.95, y: 0.61, r: 2.2 },
-  { x: 0.94, y: 0.28, r: 2.1 },
-];
-
-const PPI_EDGES = [
-  // Left hub cluster
-  [0, 3], [0, 4], [0, 5], [0, 6], [0, 7], [0, 8], [0, 9],
-  [3, 5], [3, 8], [4, 6], [5, 7], [6, 9],
-  // Bridges into central hub
-  [7, 1], [9, 1], [7, 10], [9, 14],
-  // Central hub cluster
-  [1, 10], [1, 11], [1, 12], [1, 13], [1, 14], [1, 15],
-  [10, 12], [11, 14], [11, 15], [12, 13], [13, 15],
-  // Bridges into right hub
-  [12, 16], [13, 2], [15, 17],
-  // Right hub cluster
-  [2, 16], [2, 17], [2, 18], [2, 19], [2, 20],
-  [16, 18], [17, 20], [18, 19], [18, 22], [19, 21], [20, 21],
-];
-
-function drawPPI(ctx, w, h, scrollT, pointer, pal) {
+// Band 01 (Bio <-> ML): Biological pyramidal neuron mirroring an artificial neural layer.
+function drawNeurons(ctx, w, h, scrollT, pointer, pal) {
   const out = ctx.createImageData(w, h);
   const d = out.data;
 
-  // Fill quiet background with subtle ordered dither horizon.
+  // Quiet background with faint ordered grain.
   for (let y = 0; y < h; y++) {
-    const edgeFade = Math.sin((y / Math.max(1, h - 1)) * Math.PI);
-    const bgDensity = 0.035 * edgeFade;
+    const fade = Math.sin((y / Math.max(1, h - 1)) * Math.PI);
+    const bgDensity = 0.03 * fade;
     for (let x = 0; x < w; x++) {
       setPixel(d, (y * w + x) * 4, bgDensity > bayer(x, y) ? pal.ink : pal.bg);
     }
   }
 
-  const phase = (scrollT - 0.5) * Math.PI * 1.4;
-  const pts = PPI_NODES.map((n, i) => ({
-    x: n.x * w + Math.sin(phase + i * 1.37) * 1.6,
-    y: n.y * h + Math.cos(phase + i * 1.71) * 1.4,
-    r: n.r,
-    hub: Boolean(n.hub),
-  }));
-
-  // Find closest node to pointer to highlight its 1-hop interaction neighborhood.
-  let activeNode = -1;
-  const neighborSet = new Set();
-  if (pointer) {
-    let best = 24;
-    for (let i = 0; i < pts.length; i++) {
-      const dist = Math.hypot(pts[i].x - pointer.x, pts[i].y - pointer.y);
-      if (dist < best) {
-        best = dist;
-        activeNode = i;
-      }
+  const pulseX = (0.08 + scrollT * 0.84) * w;
+  const boostAt = (x, y) => {
+    let b = Math.exp(-Math.pow((x - pulseX) / (w * 0.08), 2)) * 0.35;
+    if (pointer) {
+      const pd = Math.hypot(x - pointer.x, y - pointer.y);
+      if (pd < 28) b += (1 - pd / 28) * 0.4;
     }
-    if (activeNode >= 0) {
-      neighborSet.add(activeNode);
-      for (const [a, b] of PPI_EDGES) {
-        if (a === activeNode) neighborSet.add(b);
-        if (b === activeNode) neighborSet.add(a);
+    return b;
+  };
+
+  // --- Left half: Biological neuron (dendritic arbor -> soma -> axon -> synapse) ---
+  const somaX = w * 0.25;
+  const somaY = h * 0.50;
+
+  const dendriteTips = [
+    [0.05, 0.16], [0.07, 0.34], [0.04, 0.50], [0.07, 0.67], [0.05, 0.84],
+    [0.14, 0.12], [0.14, 0.88],
+  ];
+  const dendriteMids = [
+    [0.14, 0.28], [0.15, 0.44], [0.15, 0.56], [0.14, 0.72],
+  ];
+
+  // Primary dendritic branches from soma to midpoints
+  for (const [mx, my] of dendriteMids) {
+    const x1 = mx * w;
+    const y1 = my * h;
+    drawDitheredSegment(d, w, h, somaX, somaY, x1, y1, 1.8, 0.78 + boostAt(x1, y1), pal);
+  }
+  // Secondary dendritic branches to tips + synaptic spines
+  const tipLinks = [
+    [0, 0], [0, 1], [0, 5],
+    [1, 1], [1, 2],
+    [2, 2], [2, 3],
+    [3, 3], [3, 4], [3, 6],
+  ];
+  for (const [mi, ti] of tipLinks) {
+    const x0 = dendriteMids[mi][0] * w;
+    const y0 = dendriteMids[mi][1] * h;
+    const x1 = dendriteTips[ti][0] * w;
+    const y1 = dendriteTips[ti][1] * h;
+    drawDitheredSegment(d, w, h, x0, y0, x1, y1, 1.15, 0.68 + boostAt(x1, y1), pal);
+    drawDisk(d, w, h, x1, y1, 1.8, 0.9, pal);
+  }
+
+  // Axon running right from soma toward central synaptic junction with myelin segments
+  const axonEndX = w * 0.47;
+  drawDitheredSegment(d, w, h, somaX + 4, somaY, axonEndX, somaY, 1.3, 0.82 + boostAt(w * 0.36, somaY), pal);
+  for (const frac of [0.32, 0.38, 0.44]) {
+    const mx = w * frac;
+    drawDitheredSegment(d, w, h, mx - 4, somaY, mx + 4, somaY, 2.5, 0.45 + boostAt(mx, somaY), pal);
+  }
+
+  // Axon terminal boutons fanning across the synaptic cleft
+  const cleftY = [0.28, 0.42, 0.58, 0.72];
+  for (const cy of cleftY) {
+    const tx = w * 0.51;
+    const ty = h * cy;
+    drawDitheredSegment(d, w, h, axonEndX, somaY, tx, ty, 1.1, 0.72 + boostAt(tx, ty), pal);
+    drawDisk(d, w, h, tx, ty, 2.0, 0.9, pal);
+  }
+
+  // Soma with dithered halo and nucleus
+  drawDisk(d, w, h, somaX, somaY, 8.5, 0.32 + boostAt(somaX, somaY), pal);
+  drawDisk(d, w, h, somaX, somaY, 5.8, 0.92, pal, true);
+  drawDisk(d, w, h, somaX, somaY, 2.3, 1.0, pal);
+
+  // --- Right half: Artificial neuron / MLP mirroring the exact same topology ---
+  const layers = [
+    { x: 0.56, ys: [0.24, 0.41, 0.59, 0.76] },
+    { x: 0.73, ys: [0.20, 0.40, 0.60, 0.80] },
+    { x: 0.88, ys: [0.33, 0.50, 0.67] },
+  ];
+
+  // Synaptic bridge from biological boutons into artificial input layer
+  for (let i = 0; i < cleftY.length; i++) {
+    const x0 = w * 0.51;
+    const y0 = h * cleftY[i];
+    const x1 = w * layers[0].x;
+    const y1 = h * layers[0].ys[i];
+    drawDitheredSegment(d, w, h, x0 + 2, y0, x1 - 3, y1, 0.9, 0.45 + boostAt(x1, y1), pal);
+  }
+
+  // Weighted connections between artificial layers
+  for (let l = 0; l < layers.length - 1; l++) {
+    const A = layers[l];
+    const B = layers[l + 1];
+    for (let i = 0; i < A.ys.length; i++) {
+      for (let j = 0; j < B.ys.length; j++) {
+        const x0 = A.x * w;
+        const y0 = A.ys[i] * h;
+        const x1 = B.x * w;
+        const y1 = B.ys[j] * h;
+        const weight = 0.26 + hash2(i + l * 13, j + 7) * 0.42;
+        drawDitheredSegment(d, w, h, x0, y0, x1, y1, 0.95, weight + boostAt((x0 + x1) * 0.5, (y0 + y1) * 0.5), pal);
       }
     }
   }
 
-  // Draw crisp pixel interaction edges first.
-  const faintEdge = lerpRgb(pal.bg, pal.ink, 0.38);
-  for (const [a, b] of PPI_EDGES) {
-    const highlighted = activeNode >= 0 && (a === activeNode || b === activeNode);
-    drawLine(
-      d,
-      w,
-      h,
-      pts[a].x,
-      pts[a].y,
-      pts[b].x,
-      pts[b].y,
-      highlighted ? pal.ink : faintEdge,
-      highlighted ? 1 : 2
-    );
+  // Output projections to right edge
+  const outLayer = layers[layers.length - 1];
+  for (const oy of outLayer.ys) {
+    const x0 = outLayer.x * w;
+    const y0 = oy * h;
+    drawDitheredSegment(d, w, h, x0, y0, w * 0.96, y0, 1.1, 0.72 + boostAt(w * 0.92, y0), pal);
   }
 
-  // Draw protein nodes with dithered haloes, crisp outlines, and hub cores.
-  for (let i = 0; i < pts.length; i++) {
-    const n = pts[i];
-    const active = neighborSet.has(i);
-    const r = active ? n.r + 1 : n.r;
-    const pad = Math.ceil(r + 5);
-    const minX = Math.max(0, Math.floor(n.x - pad));
-    const maxX = Math.min(w - 1, Math.ceil(n.x + pad));
-    const minY = Math.max(0, Math.floor(n.y - pad));
-    const maxY = Math.min(h - 1, Math.ceil(n.y + pad));
-
-    for (let y = minY; y <= maxY; y++) {
-      for (let x = minX; x <= maxX; x++) {
-        const dist = Math.hypot(x - n.x, y - n.y);
-        const idx = (y * w + x) * 4;
-        if (dist <= r) {
-          // Crisp ring + dithered interior for hubs; solid pixel dot for interactors
-          if (n.hub && dist < r - 1.4 && dist > r * 0.42) {
-            const shade = active ? 0.72 : 0.42;
-            setPixel(d, idx, shade > bayer(x, y) ? pal.ink : pal.bg);
-          } else {
-            setPixel(d, idx, pal.ink);
-          }
-        } else if (dist <= r + 4.5) {
-          const halo = (1 - (dist - r) / 4.5) * (active ? 0.48 : 0.22);
-          if (halo > bayer(x, y)) {
-            setPixel(d, idx, pal.ink);
-          }
-        }
-      }
+  // Artificial neuron nodes (crisp ringed perceptrons matching the soma motif)
+  for (const layer of layers) {
+    for (const ny of layer.ys) {
+      const nx = layer.x * w;
+      const py = ny * h;
+      drawDisk(d, w, h, nx, py, 3.8, 0.95, pal, true);
+      drawDisk(d, w, h, nx, py, 1.4, 0.9 + boostAt(nx, py), pal);
     }
   }
 
   ctx.putImageData(out, 0, 0);
 }
 
-// Band 02: Paired nucleotide / token sequence helix in ordered Bayer pixels.
+// Band 02 (Bio): DNA double helix in ordered Bayer pixels.
 function drawSequences(ctx, w, h, scrollT, pointer, pal) {
   const out = ctx.createImageData(w, h);
   const d = out.data;
@@ -360,15 +396,11 @@ function drawSequences(ctx, w, h, scrollT, pointer, pal) {
   ctx.putImageData(out, 0, 0);
 }
 
-// Band 03: Quantized neural weight matrix tiles + atomic orbital probability rings.
+// Band 03 (ML): Full-width quantized weight and attention matrix.
 function drawWeights(ctx, w, h, scrollT, pointer, pal) {
   const out = ctx.createImageData(w, h);
   const d = out.data;
   const TILE = 8;
-
-  const cx = w * 0.76;
-  const cy = h * 0.5;
-  const orbitalR = h * 0.42;
 
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
@@ -377,32 +409,21 @@ function drawWeights(ctx, w, h, scrollT, pointer, pal) {
       const lx = x % TILE;
       const ly = y % TILE;
 
-      const raw = hash2(tx + 7, ty + 31);
-      const wave = Math.sin(tx * 0.45 + ty * 0.7 + scrollT * Math.PI * 2);
-      const weight = Math.max(-1, Math.min(1, (raw * 2 - 1) * 0.65 + wave * 0.35));
-
       let density = 0;
-      const tileFade = Math.max(0, Math.min(1, 1 - (x / w - 0.52) / 0.16));
-      if (lx > 0 && ly > 0 && tileFade > 0) {
-        density = Math.abs(weight) * 0.78 * tileFade;
-      }
-
-      const dx = x - cx;
-      const dy = y - cy;
-      const r = Math.hypot(dx, dy) / orbitalR;
-      if (r < 1.35) {
-        const angle = Math.atan2(dy, dx) + scrollT * 1.2;
-        const lobe = Math.pow(Math.cos(angle * 2), 2);
-        const shell = Math.exp(-Math.pow((r - 0.62) / 0.24, 2)) * (0.28 + 0.58 * lobe);
-        const nucleus = Math.exp(-Math.pow(r / 0.18, 2)) * 0.9;
-        density = Math.max(density, shell + nucleus);
+      if (lx > 0 && ly > 0) {
+        const raw = hash2(tx + 7, ty + 31);
+        const wave = Math.sin(tx * 0.35 + ty * 0.65 + scrollT * Math.PI * 2);
+        // Subtle diagonal attention band across the matrix
+        const diag = Math.exp(-Math.pow((x / w - y / h) * 3.2, 2)) * 0.28;
+        const weight = Math.abs((raw * 2 - 1) * 0.55 + wave * 0.32) + diag;
+        density = Math.min(0.92, weight * 0.8);
       }
 
       if (pointer) {
         const ptx = Math.floor(pointer.x / TILE);
         const pty = Math.floor(pointer.y / TILE);
         if (tx === ptx && ty === pty && lx > 0 && ly > 0) {
-          density = Math.min(1, density + 0.35);
+          density = Math.min(1, density + 0.38);
         }
       }
 
@@ -410,27 +431,44 @@ function drawWeights(ctx, w, h, scrollT, pointer, pal) {
       setPixel(d, idx, density > bayer(x, y) ? pal.ink : pal.bg);
     }
   }
-
   ctx.putImageData(out, 0, 0);
 }
 
-// Band 04: Calm ordered Bayer gradient dissolving into sparse 1-bit pixel noise.
+// Band 04 (Bio / Basal): Atomic orbital field tapering into quiet ground.
 function drawBasal(ctx, w, h, scrollT, pointer, pal) {
   const out = ctx.createImageData(w, h);
   const d = out.data;
+  const centers = [
+    { x: w * 0.25, y: h * 0.42, r: h * 0.42 },
+    { x: w * 0.50, y: h * 0.38, r: h * 0.48 },
+    { x: w * 0.75, y: h * 0.42, r: h * 0.42 },
+  ];
 
   for (let y = 0; y < h; y++) {
     const yn = y / Math.max(1, h - 1);
-    const base = Math.pow(1 - yn, 1.85) * 0.55;
+    const verticalFade = Math.pow(1 - yn, 1.55);
 
     for (let x = 0; x < w; x++) {
-      const ripple = Math.sin((x / w) * Math.PI * 3 + scrollT * 2.5) * 0.04;
-      let density = Math.max(0, base + ripple);
+      let density = 0.24 * verticalFade;
+
+      for (let k = 0; k < centers.length; k++) {
+        const c = centers[k];
+        const dx = x - c.x;
+        const dy = y - c.y;
+        const r = Math.hypot(dx, dy) / c.r;
+        if (r < 1.35) {
+          const angle = Math.atan2(dy, dx) + scrollT * 1.1 + k;
+          const lobe = Math.pow(Math.cos(angle * 2), 2);
+          const shell = Math.exp(-Math.pow((r - 0.62) / 0.25, 2)) * (0.22 + 0.52 * lobe);
+          const nucleus = Math.exp(-Math.pow(r / 0.16, 2)) * 0.85;
+          density = Math.max(density, (shell + nucleus) * verticalFade);
+        }
+      }
 
       if (pointer) {
         const pd = Math.hypot(x - pointer.x, y - pointer.y);
-        if (pd < 18) {
-          density += (1 - pd / 18) * 0.25;
+        if (pd < 20) {
+          density += (1 - pd / 20) * 0.28;
         }
       }
 
@@ -442,7 +480,7 @@ function drawBasal(ctx, w, h, scrollT, pointer, pal) {
 }
 
 const RENDERERS = {
-  ppi: drawPPI,
+  neurons: drawNeurons,
   sequences: drawSequences,
   weights: drawWeights,
   basal: drawBasal,

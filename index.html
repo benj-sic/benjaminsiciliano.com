@@ -6,12 +6,12 @@
     <title>Benjamin Siciliano, PhD</title>
     <meta
       name="description"
-      content="Benjamin Siciliano, PhD. Member of Technical Staff at FutureHouse. Work, research publications, and open-source scientific software."
+      content="Benjamin Siciliano, PhD. Member of Technical Staff at FutureHouse."
     />
     <meta property="og:title" content="Benjamin Siciliano, PhD" />
     <meta
       property="og:description"
-      content="Member of Technical Staff at FutureHouse. Work, research publications, and open-source scientific software."
+      content="Member of Technical Staff at FutureHouse. Work, research, and engineering."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://benjaminsiciliano.com/" />
@@ -34,8 +34,8 @@
         document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
       })();
     </script>
-    <link rel="stylesheet" href="css/tokens.css" />
-    <link rel="stylesheet" href="css/main.css" />
+    <link rel="stylesheet" href="css/tokens.css?v=3" />
+    <link rel="stylesheet" href="css/main.css?v=3" />
   </head>
   <body>
     <a class="skip-link" href="#top">Skip to content</a>
@@ -59,7 +59,6 @@
             type="button"
             aria-label="Toggle color theme"
           >
-            <!-- Pixel dither moon (visible in light mode) -->
             <svg
               class="theme-icon icon-moon"
               viewBox="0 0 16 16"
@@ -85,7 +84,6 @@
               <rect x="11" y="4" width="1" height="1" fill="currentColor" opacity="0.6" />
               <rect x="13" y="6" width="1" height="1" fill="currentColor" opacity="0.45" />
             </svg>
-            <!-- Pixel dither sun (visible in dark mode) -->
             <svg
               class="theme-icon icon-sun"
               viewBox="0 0 16 16"
@@ -130,10 +128,8 @@
             <h1 class="hero-title">Benjamin Siciliano, PhD</h1>
             <p class="hero-role">Member of Technical Staff, FutureHouse</p>
             <p class="hero-bio">
-              I build open-source AI tools and scientific software at FutureHouse to help
-              researchers tackle hard biological problems. Trained as a PhD neuropharmacologist
-              and computational biologist at Emory University, I work across multi-omics,
-              evaluation harnesses, and production ML systems for the life sciences.
+              Building open-source AI tools for scientific discovery at FutureHouse. PhD in
+              neuropharmacology and computational biology from Emory.
             </p>
             <ul class="hero-links" aria-label="Profiles and contact">
               <li><a href="mailto:ben.siciliano@gmail.com">Email</a></li>
@@ -181,8 +177,9 @@
         </div>
       </section>
 
+      <!-- Biological neuron <-> Artificial neuron -->
       <div class="dither-band" aria-hidden="true">
-        <canvas class="dither-canvas dither-canvas--tall" data-band="ppi"></canvas>
+        <canvas class="dither-canvas dither-canvas--tall" data-band="neurons"></canvas>
       </div>
 
       <section id="work" class="layer">
@@ -204,8 +201,7 @@
                 <span class="timeline-role">Member of Technical Staff</span>
               </div>
               <p class="timeline-summary">
-                Building open-source AI tools and agent infrastructure that help academic
-                researchers apply language models to ambitious scientific problems.
+                Open-source AI tools and agent infrastructure for academic researchers.
               </p>
             </div>
           </li>
@@ -218,9 +214,7 @@
                 <span class="timeline-role">Client Solutions Architect</span>
               </div>
               <p class="timeline-summary">
-                Deployed locally served open-weight LLM workflows for medical and regulatory
-                writing, built claim-decomposition LLM judges, and benchmarked VLM and OCR
-                document-structure pipelines.
+                Applied AI systems, LLM evaluation, and document workflows for life sciences.
               </p>
             </div>
           </li>
@@ -233,8 +227,7 @@
                 <span class="timeline-role">Project Lead</span>
               </div>
               <p class="timeline-summary">
-                Directed technical delivery across concurrent biotech programs and built an NLP
-                pipeline analyzing the public corpus of FDA Complete Response Letters.
+                Technical delivery and regulatory NLP across early-stage biotech programs.
               </p>
             </div>
           </li>
@@ -244,28 +237,41 @@
             <div>
               <div class="timeline-header">
                 <h3 class="timeline-org">Emory University</h3>
-                <span class="timeline-role">PhD, Molecular &amp; Systems Pharmacology</span>
+                <span class="timeline-role">PhD Researcher</span>
               </div>
               <p class="timeline-summary">
-                Architected reproducible RNA-seq and multi-omics workflows integrating
-                transcriptomic, epitranscriptomic, and kinomic data to map disease mechanisms
-                and prioritize therapeutic targets.
+                Computational neuropharmacology, multi-omics pipelines, and target discovery.
               </p>
             </div>
           </li>
-
-          <li class="timeline-item">
-            <span class="timeline-date">2016 – 2020</span>
-            <div>
-              <div class="timeline-header">
-                <h3 class="timeline-org">Bucknell University</h3>
-                <span class="timeline-role">BS, Biology</span>
-              </div>
-            </div>
-          </li>
         </ol>
+
+        <div class="sub-block">
+          <h3 class="sub-heading">Education</h3>
+          <ol class="timeline timeline--compact">
+            <li class="timeline-item">
+              <span class="timeline-date">2020 – 2025</span>
+              <div>
+                <div class="timeline-header">
+                  <span class="timeline-org">Emory University</span>
+                  <span class="timeline-role">PhD, Molecular &amp; Systems Pharmacology</span>
+                </div>
+              </div>
+            </li>
+            <li class="timeline-item">
+              <span class="timeline-date">2016 – 2020</span>
+              <div>
+                <div class="timeline-header">
+                  <span class="timeline-org">Bucknell University</span>
+                  <span class="timeline-role">BS, Biology</span>
+                </div>
+              </div>
+            </li>
+          </ol>
+        </div>
       </section>
 
+      <!-- Bio: DNA double helix -->
       <div class="dither-band" aria-hidden="true">
         <canvas class="dither-canvas" data-band="sequences"></canvas>
       </div>
@@ -419,6 +425,7 @@
         </p>
       </section>
 
+      <!-- ML: Quantized weight matrix -->
       <div class="dither-band" aria-hidden="true">
         <canvas class="dither-canvas dither-canvas--tall" data-band="weights"></canvas>
       </div>
@@ -427,9 +434,8 @@
         <h2 class="section-heading">Engineering</h2>
 
         <p class="interests-lead">
-          I focus on evaluation harnesses and judges for scientific AI, open-weight local
-          inference, reproducible multi-omics pipelines, and tools that compress messy biological
-          and regulatory corpora into structured decisions.
+          At FutureHouse, I build open-source scientific AI infrastructure, sequencing and data
+          pipelines, and evaluation tooling. Selected standalone repositories:
         </p>
 
         <ul class="repo-list">
@@ -445,8 +451,7 @@
               <span class="repo-lang">Python, Ollama, PyDESeq2</span>
             </div>
             <p class="repo-desc">
-              CLI agent that executes end-to-end differential expression analysis on NCBI GEO
-              transcriptomic datasets from a natural-language biological question.
+              Local-LLM CLI agent for differential expression analysis on NCBI GEO data.
             </p>
           </li>
 
@@ -462,8 +467,7 @@
               <span class="repo-lang">Python, LLM, ML</span>
             </div>
             <p class="repo-desc">
-              Hybrid LLM classification and logistic-regression filtering pipeline quantifying
-              recurring deficiencies across FDA Complete Response Letters.
+              Hybrid LLM and classifier pipeline for FDA Complete Response Letters.
             </p>
           </li>
 
@@ -471,7 +475,7 @@
             <div class="repo-name-wrap">
               <a
                 class="repo-name"
-                href="https://benj-sic.github.io/atlanta-biotech-network/"
+                href="https://github.com/benj-sic/atlanta-biotech-network"
                 target="_blank"
                 rel="noopener noreferrer"
                 >atlanta-biotech-network</a
@@ -479,15 +483,7 @@
               <span class="repo-lang">JavaScript, D3, NetworkX</span>
             </div>
             <p class="repo-desc">
-              Interactive force-directed map and graph analysis of Atlanta's biotech startups,
-              research hubs, and investors.
-              <a
-                class="repo-extra"
-                href="https://github.com/benj-sic/atlanta-biotech-network"
-                target="_blank"
-                rel="noopener noreferrer"
-                >[source]</a
-              >
+              Interactive graph map and network analysis of Atlanta's biotech ecosystem.
             </p>
           </li>
 
@@ -503,8 +499,7 @@
               <span class="repo-lang">Python, FastAPI, React</span>
             </div>
             <p class="repo-desc">
-              Web tool querying USPTO patent records to score Freedom-to-Operate conflicts and
-              generate structured risk reports for researchers.
+              USPTO patent screening and Freedom-to-Operate risk reports for researchers.
             </p>
           </li>
         </ul>
@@ -516,6 +511,7 @@
         </p>
       </section>
 
+      <!-- Bio / Basal: Atomic orbitals dissolving to ground -->
       <div class="dither-band" aria-hidden="true">
         <canvas class="dither-canvas dither-canvas--basal" data-band="basal"></canvas>
       </div>
@@ -557,6 +553,6 @@
       </footer>
     </main>
 
-    <script type="module" src="js/main.js"></script>
+    <script type="module" src="js/main.js?v=3"></script>
   </body>
 </html>

@@ -5,12 +5,17 @@ export function getTheme() {
 }
 
 function applyTheme(theme) {
+  const isDark = theme === 'dark';
   document.documentElement.setAttribute('data-theme', theme);
   const btn = document.getElementById('theme-toggle');
   if (btn) {
-    const label = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+    const label = isDark ? 'Switch to light mode' : 'Switch to dark mode';
     btn.setAttribute('aria-label', label);
     btn.setAttribute('title', label);
+    const moon = btn.querySelector('.icon-moon');
+    const sun = btn.querySelector('.icon-sun');
+    if (moon) moon.hidden = isDark;
+    if (sun) sun.hidden = !isDark;
   }
   window.dispatchEvent(new CustomEvent('themechange', { detail: { theme } }));
 }
