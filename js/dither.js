@@ -159,20 +159,20 @@ export function initPortrait() {
     const activePointer = pointer && !prefersReducedMotion() ? pointer : null;
     const PATCH_R = 8;
     const CENTER = (GRID - 1) * 0.5;
-    const HALF_BOX = 51.5;
-    const CORNER_R = 14;
+    const HALF_BOX = 52.5;
+    const CORNER_R = 6;
 
     for (let y = 0; y < GRID; y++) {
       for (let x = 0; x < GRID; x++) {
         const flat = y * GRID + x;
         const idx = flat * 4;
 
-        // Mostly-square rounded frame with lightly Bayer-dithered corners and edges
+        // Mostly-square frame with subtle rounded corners and lightly Bayer-dithered edges
         const qx = Math.abs(x - CENTER) - (HALF_BOX - CORNER_R);
         const qy = Math.abs(y - CENTER) - (HALF_BOX - CORNER_R);
         const sdf = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - CORNER_R;
-        if (sdf > -4.5) {
-          const edgeKeep = Math.max(0, Math.min(1, (3.0 - sdf) / 7.5));
+        if (sdf > -3.0) {
+          const edgeKeep = Math.max(0, Math.min(1, (2.5 - sdf) / 5.5));
           if (edgeKeep <= bayer4(x, y)) {
             setPixel(d, idx, pal.bg);
             continue;
