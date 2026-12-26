@@ -494,112 +494,70 @@ function drawMLNetwork(ctx, w, h, scrollT, pointer, pal) {
   ctx.putImageData(out, 0, 0);
 }
 
-// Band 5: GPU die package and 45-degree mitred PCB circuit traces.
-function drawPCB(ctx, w, h, scrollT, pointer, pal) {
+// Band 5: Hydrogen-like electron orbitals (1s, 2p, 3dz^2, 3dxy) rendered as Bayer probability clouds.
+function drawOrbitals(ctx, w, h, scrollT, pointer, pal) {
   const out = ctx.createImageData(w, h);
   const d = out.data;
 
+  const cy = h * 0.50;
+  const scale = h * 0.42;
+  const tilt = (scrollT - 0.5) * 0.6;
+  const orbitals = [
+    { x: w * 0.16, kind: '1s' },
+    { x: w * 0.39, kind: '2p' },
+    { x: w * 0.61, kind: '3dz2' },
+    { x: w * 0.84, kind: '3dxy' },
+  ];
+
   for (let y = 0; y < h; y++) {
     const fade = Math.sin((y / Math.max(1, h - 1)) * Math.PI);
-    const bgDensity = 0.025 * fade;
     for (let x = 0; x < w; x++) {
-      setPixel(d, (y * w + x) * 4, bgDensity > bayer(x, y) ? pal.ink : pal.bg);
-    }
-  }
+      let density = 0.015 * fade;
 
-  const cx = w * 0.50;
-  const cy = h * 0.50;
-  const dieHalf = Math.min(h * 0.30, 22);
+      for (let k = 0; k < orbitals.length; k++) {
+        const orb = orbitals[k];
+        const dx = (x - orb.x) / scale;
+        const dy = (y - cy) / scale;
+        const r = Math.hypot(dx, dy);
+        if (r > 1.25) continue;
 
-  // Outer silicon package outline + inner compute-core grid
-  const xL = Math.round(cx - dieHalf);
-  const xR = Math.round(cx + dieHalf);
-  const yT = Math.round(cy - dieHalf);
-  const yB = Math.round(cy + dieHalf);
+        const theta = Math.atan2(dy, dx) + tilt * (k % 2 === 0 ? 1 : -1);
+        let prob = 0;
 
-  drawDitheredSegment(d, w, h, xL, yT, xR, yT, 1.1, 0.95, pal);
-  drawDitheredSegment(d, w, h, xL, yB, xR, yB, 1.1, 0.95, pal);
-  drawDitheredSegment(d, w, h, xL, yT, xL, yB, 1.1, 0.95, pal);
-  drawDitheredSegment(d, w, h, xR, yT, xR, yB, 1.1, 0.95, pal);
+        if (orb.kind === '1s') {
+          prob = Math.exp(-r * 3.1) * 1.1;
+        } else if (orb.kind === '2p') {
+          const ang = Math.cos(theta - Math.PI * 0.5);
+          const rad = r * Math.exp(-r * 2.15) * 2.8;
+          prob = rad * rad * ang * ang * 0.95;
+        } else if (orb.kind === '3dz2') {
+          const c = Math.cos(theta - Math.PI * 0.5);
+          const ang = (3 * c * c - 1) * 0.55;
+          const rad = r * Math.exp(-r * 1.95) * 2.6;
+          prob = rad * rad * ang * ang * 1.05;
+        } else {
+          const ang = Math.sin(2 * theta);
+          const rad = r * Math.exp(-r * 1.95) * 2.6;
+          prob = rad * rad * ang * ang * 1.05;
+        }
 
-  // 4x4 streaming-multiprocessor tile grid inside the GPU die
-  const innerPad = 4;
-  const gridSpan = (dieHalf - innerPad) * 2;
-  const cell = gridSpan / 4;
-  for (let gy = 0; gy < 4; gy++) {
-    for (let gx = 0; gx < 4; gx++) {
-      const tx0 = Math.round(xL + innerPad + gx * cell + 1);
-      const ty0 = Math.round(yT + innerPad + gy * cell + 1);
-      const tx1 = Math.round(xL + innerPad + (gx + 1) * cell - 1);
-      const ty1 = Math.round(yT + innerPad + (gy + 1) * cell - 1);
-      const act = 0.32 + 0.45 * Math.abs(Math.sin(scrollT * Math.PI * 2 + gx * 0.9 + gy * 1.3));
-      for (let py = ty0; py <= ty1; py++) {
-        for (let px = tx0; px <= tx1; px++) {
-          if (px >= 0 && px < w && py >= 0 && py < h) {
-            if (act > bayer(px, py)) {
-              setPixel(d, (py * w + px) * 4, pal.ink);
-            }
+        if (pointer) {
+          const pd = Math.hypot(x - pointer.x, y - pointer.y);
+          if (pd < 24) {
+            prob += (1 - pd / 24) * 0.25 * Math.exp(-r * 1.2);
           }
         }
+
+        density = Math.max(density, Math.min(0.98, prob));
       }
+
+      setPixel(d, (y * w + x) * 4, density > bayer(x, y) ? pal.ink : pal.bg);
     }
   }
 
-  // Orthogonal + 45-degree mitred PCB traces radiating left and right from die pins
-  const pinCount = 7;
-  for (const side of [-1, 1]) {
-    for (let p = 0; p < pinCount; p++) {
-      const u = p / (pinCount - 1) - 0.5; // -0.5 .. +0.5
-      const pinX = side < 0 ? xL - 1 : xR + 1;
-      const pinY = cy + u * (dieHalf * 1.65);
-
-      // Lead out horizontally, bend 45 degrees, then run to edge via pad
-      const leg1 = 14 + Math.abs(p - 3) * 7;
-      const bendX = pinX + side * leg1;
-      const spreadY = u * (h * 0.78);
-      const targetY = Math.max(6, Math.min(h - 6, cy + spreadY));
-      const diagDx = Math.abs(targetY - pinY);
-      const diagX = bendX + side * diagDx;
-      const endX = side < 0 ? Math.max(10, w * 0.08 + (p % 2) * 14) : Math.min(w - 10, w * 0.92 - (p % 2) * 14);
-
-      const segs = [
-        [pinX, pinY, bendX, pinY],
-        [bendX, pinY, diagX, targetY],
-        [diagX, targetY, endX, targetY],
-      ];
-
-      let boost = 0;
-      if (pointer) {
-        const pd = Math.hypot(pointer.x - (bendX + endX) * 0.5, pointer.y - targetY);
-        if (pd < 24) boost = 0.35;
-      }
-
-      for (const [sx0, sy0, sx1, sy1] of segs) {
-        drawDitheredSegment(d, w, h, sx0, sy0, sx1, sy1, 0.9, 0.64 + boost, pal);
-      }
-
-      // Pin stub on die edge + crisp via ring at trace terminus
-      drawDisk(d, w, h, pinX, pinY, 1.3, 0.95, pal);
-      drawDisk(d, w, h, endX, targetY, 2.6, 0.94, pal, true);
-
-      // Scroll-driven clock/data pulse traveling along the horizontal trace
-      const tPulse = (scrollT * 1.4 + p * 0.17) % 1;
-      const px = diagX + (endX - diagX) * tPulse;
-      if ((side < 0 && px <= diagX && px >= endX) || (side > 0 && px >= diagX && px <= endX)) {
-        drawDisk(d, w, h, px, targetY, 1.6, 1.0, pal);
-      }
-    }
-  }
-
-  // Top & bottom short memory bus traces + vias
-  for (const vSide of [-1, 1]) {
-    for (let i = -2; i <= 2; i++) {
-      const px = cx + i * 7;
-      const py0 = vSide < 0 ? yT - 1 : yB + 1;
-      const py1 = vSide < 0 ? 5 : h - 5;
-      drawDitheredSegment(d, w, h, px, py0, px, py1, 0.85, 0.58, pal);
-      drawDisk(d, w, h, px, py1, 1.8, 0.9, pal, true);
-    }
+  // Subtle nucleus dot at the center of each orbital
+  for (const orb of orbitals) {
+    drawDisk(d, w, h, orb.x, cy, 1.25, 0.95, pal);
   }
 
   ctx.putImageData(out, 0, 0);
@@ -610,7 +568,7 @@ const RENDERERS = {
   channels: drawChannels,
   dna: drawDNA,
   'ml-network': drawMLNetwork,
-  pcb: drawPCB,
+  orbitals: drawOrbitals,
 };
 
 export function initLayerBands() {
