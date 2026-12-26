@@ -567,7 +567,8 @@ function drawMLNetwork(ctx, w, h, scrollT, pointer, pal) {
   ctx.putImageData(out, 0, 0);
 }
 
-// Band 5: Rotating 3D d and f electron orbitals (dz^2, dxy, fz^3, f-rosette) with quantum uncertainty on scroll/hover.
+// Band 5: Volumetric 3D d and f electron probability clouds (3dz^2, 3dxz, 4fz^3, 4fxyz)
+// rotating on scroll with localized quantum uncertainty on hover.
 function drawOrbitals(ctx, w, h, scrollT, pointer, pal) {
   const out = ctx.createImageData(w, h);
   const d = out.data;
@@ -575,46 +576,51 @@ function drawOrbitals(ctx, w, h, scrollT, pointer, pal) {
   const cy = h * 0.50;
   const baseScale = h * 0.43;
   const orbitals = [
-    { x: w * 0.15, kind: 'dz2', baseYaw: 0.25, basePitch: 0.42 },
-    { x: w * 0.38, kind: 'dxy', baseYaw: -0.35, basePitch: 0.32 },
-    { x: w * 0.62, kind: 'fz3', baseYaw: 0.20, basePitch: 0.38 },
-    { x: w * 0.85, kind: 'f6', baseYaw: -0.25, basePitch: 0.36 },
+    { x: w * 0.15, kind: 'dz2', baseYaw: 0.24, basePitch: 0.34 },
+    { x: w * 0.38, kind: 'dxz', baseYaw: 0.30, basePitch: 0.26 },
+    { x: w * 0.62, kind: 'fz3', baseYaw: -0.22, basePitch: 0.32 },
+    { x: w * 0.85, kind: 'fxyz', baseYaw: 0.40, basePitch: 0.36 },
   ];
 
-  function evalOrbital(kind, nx, ny, nz) {
+  // Evaluate 3D hydrogenic probability density |psi(r, theta, phi)|^2 at local point (x, y, z).
+  function evalProb(kind, nx, ny, nz, r) {
+    // Radial envelope r^2 * exp(-a*r): nodal zero at nucleus, soft cloud tail outward.
+    const rad = r * r * Math.exp(-4.2 * r);
+    let ang = 0;
     if (kind === 'dz2') {
-      const y = 0.5 * (3 * ny * ny - 1);
-      return { val: y, lobeR: Math.pow(Math.abs(y), 0.82) * 0.96 };
+      const v = Math.abs(0.5 * (3 * ny * ny - 1));
+      ang = Math.pow(v, 2.3) * 2.8;
+    } else if (kind === 'dxz') {
+      const v = Math.abs(2 * nx * ny);
+      ang = Math.pow(v, 2.4) * 2.6;
+    } else if (kind === 'fz3') {
+      const v = Math.abs(0.5 * (5 * ny * ny * ny - 3 * ny));
+      ang = Math.pow(v, 2.2) * 3.4;
+    } else {
+      // 4f_xyz: 8-lobe cubic octant orbital
+      const v = Math.abs(5.1961524 * nx * ny * nz);
+      ang = Math.pow(v, 2.3) * 2.6;
     }
-    if (kind === 'dxy') {
-      const y = 2 * nx * ny;
-      return { val: y, lobeR: Math.pow(Math.abs(y), 0.80) * 0.98 };
-    }
-    if (kind === 'fz3') {
-      const y = 0.5 * (5 * ny * ny * ny - 3 * ny);
-      return { val: y, lobeR: Math.pow(Math.abs(y), 0.78) * 0.96 };
-    }
-    const y = nx * (nx * nx - 3 * ny * ny);
-    return { val: y, lobeR: Math.pow(Math.abs(y), 0.76) * 0.98 };
+    return rad * ang;
   }
 
-  // Precompute 3D rotation and hover state per orbital (only hovered orbital responds to pointer).
-  const scrollSpin = (scrollT - 0.5) * Math.PI * 1.15;
+  const scrollSpin = (scrollT - 0.5) * Math.PI * 1.25;
   const scrollSeed = Math.floor(scrollT * 48);
   const ptrSeed = pointer ? Math.floor(pointer.x * 0.5) * 31 + Math.floor(pointer.y * 0.5) * 17 : 0;
 
+  // Precompute 3D rotation and hover state per orbital (only hovered orbital responds to pointer).
   const states = orbitals.map((orb, k) => {
     const dxp = pointer ? (pointer.x - orb.x) / baseScale : 99;
     const dyp = pointer ? (pointer.y - cy) / baseScale : 99;
     const isHot = Math.hypot(dxp, dyp) < 1.05;
     const dir = k % 2 === 0 ? 1 : -1;
-    const yaw = orb.baseYaw + scrollSpin * dir + (isHot ? dxp * 0.75 : 0);
-    const pitch = orb.basePitch + Math.sin(scrollT * Math.PI) * 0.22 * dir + (isHot ? dyp * 0.65 : 0);
+    const yaw = orb.baseYaw + scrollSpin * dir + (isHot ? dxp * 0.85 : 0);
+    const pitch = orb.basePitch + Math.sin(scrollT * Math.PI) * 0.24 * dir + (isHot ? dyp * 0.7 : 0);
     return {
       x: orb.x,
       kind: orb.kind,
       isHot,
-      scale: isHot ? baseScale * 1.05 : baseScale,
+      scale: isHot ? baseScale * 1.06 : baseScale,
       cyaw: Math.cos(yaw),
       syaw: Math.sin(yaw),
       cpitch: Math.cos(pitch),
@@ -622,7 +628,7 @@ function drawOrbitals(ctx, w, h, scrollT, pointer, pal) {
     };
   });
 
-  // Initialize subtle vertical-fade background.
+  // Subtle vertical-fade background matching the other bands.
   for (let y = 0; y < h; y++) {
     const fade = Math.sin((y / Math.max(1, h - 1)) * Math.PI);
     const bgDensity = 0.015 * fade;
@@ -631,12 +637,12 @@ function drawOrbitals(ctx, w, h, scrollT, pointer, pal) {
     }
   }
 
-  const STEPS = 14;
+  const STEPS = 12;
   const DZ = 2 / STEPS;
 
   for (let k = 0; k < states.length; k++) {
     const st = states[k];
-    const pad = Math.ceil(st.scale * 1.08);
+    const pad = Math.ceil(st.scale * 1.15);
     const minX = Math.max(0, Math.floor(st.x - pad));
     const maxX = Math.min(w - 1, Math.ceil(st.x + pad));
     const minY = Math.max(0, Math.floor(cy - pad));
@@ -647,60 +653,51 @@ function drawOrbitals(ctx, w, h, scrollT, pointer, pal) {
       for (let x = minX; x <= maxX; x++) {
         const sx = (x - st.x) / st.scale;
         const r2 = sx * sx + sy * sy;
-        if (r2 > 1.08) continue;
+        if (r2 > 1.25) continue;
 
-        let hitZ = null;
-        let hitVal = 0;
-        let hitEdge = 0;
-
-        // Front-to-back 3D raymarch along z to capture true perspective & self-occlusion.
+        // Line-of-sight volume integral of |psi|^2 with subtle front-weighted depth cue.
+        let accum = 0;
         for (let s = 0; s <= STEPS; s++) {
           const sz = 1.0 - s * DZ;
           const r = Math.sqrt(r2 + sz * sz);
-          if (r < 0.03 || r > 1.04) continue;
+          if (r < 0.04 || r > 1.25) continue;
 
-          // Rotate ray point into orbital local frame: Ry(yaw) then Rx(pitch).
           const x1 = sx * st.cyaw + sz * st.syaw;
           const z1 = -sx * st.syaw + sz * st.cyaw;
           const y2 = sy * st.cpitch - z1 * st.spitch;
           const z2 = sy * st.spitch + z1 * st.cpitch;
 
           const invR = 1 / r;
-          const { val, lobeR } = evalOrbital(st.kind, x1 * invR, y2 * invR, z2 * invR);
-          if (r <= lobeR && lobeR > 0.05) {
-            hitZ = sz;
-            hitVal = val;
-            hitEdge = r / lobeR;
-            break;
-          }
+          const depthWeight = 0.75 + (sz + 1) * 0.25;
+          accum += evalProb(st.kind, x1 * invR, y2 * invR, z2 * invR, r) * depthWeight;
         }
 
-        if (hitZ === null) continue;
+        // Map integrated probability to an airy cloud density matching the other bands (~10% ink).
+        let cloud = 1 - Math.exp(-accum * 2.2);
+        if (cloud < 0.035) continue;
+        cloud = Math.min(0.76, cloud * 0.82);
 
-        // Sculpted 3D shading: depth cue (front brighter than back) + directional highlight + phase tint.
-        const depthShade = 0.56 + (hitZ + 1) * 0.20;
-        const light = Math.max(0, (-sx * 0.35 - sy * 0.45 + hitZ * 0.82));
-        const phaseTint = hitVal >= 0 ? 0.08 : -0.06;
-        const rim = hitEdge > 0.82 ? 0.14 : 0;
-        let density = Math.max(0.28, Math.min(0.98, depthShade + light * 0.22 + phaseTint + rim));
-
-        // Subtle quantum uncertainty on scroll; stronger probabilistic cloud + measurement focus on hover.
+        // Quantum uncertainty: subtle probabilistic grain on scroll; stochastic cloud on hover.
+        let threshold;
         if (st.isHot) {
-          const qNoise = hash2(x * 7 + ptrSeed + k * 19, y * 11 + scrollSeed);
+          const qRand = hash2(x * 7 + ptrSeed + k * 19, y * 11 + scrollSeed);
           const pd = Math.hypot(x - pointer.x, y - pointer.y);
-          const collapse = pd < 10 ? (1 - pd / 10) * 0.35 : 0;
-          density = Math.min(1, density * (0.68 + qNoise * 0.56) + collapse);
+          const collapse = pd < 10 ? (1 - pd / 10) * 0.22 : 0;
+          cloud = Math.min(0.86, cloud * 1.08 + collapse);
+          threshold = bayer(x, y) * 0.42 + qRand * 0.58;
         } else {
-          const qFlicker = hash2(x * 5 + scrollSeed + k * 23, y * 9 + scrollSeed);
-          if (qFlicker > 0.94) density = Math.min(1, density + 0.22);
+          const qJitter = hash2(x * 5 + scrollSeed + k * 23, y * 9 + scrollSeed);
+          threshold = bayer(x, y) * 0.78 + qJitter * 0.22;
         }
 
         const idx = (y * w + x) * 4;
-        setPixel(d, idx, density > bayer(x, y) ? pal.ink : pal.bg);
+        if (cloud > threshold) {
+          setPixel(d, idx, pal.ink);
+        }
       }
     }
 
-    drawDisk(d, w, h, st.x, cy, 1.35, 1.0, pal);
+    drawDisk(d, w, h, st.x, cy, 1.2, 0.95, pal);
   }
 
   ctx.putImageData(out, 0, 0);
