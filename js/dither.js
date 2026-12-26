@@ -111,85 +111,79 @@ function drawDisk(d, w, h, cx, cy, radius, density, pal, hollow = false) {
   }
 }
 
-// High-resolution Retina portrait with fine 4x4 ordered Bayer dithering (16 tonal levels).
+// Pixel-crisp ordered-dither portrait: 112x112 (4-level) at rest, 224x224 (8-level) on hover.
 export function initPortrait() {
   const img = document.getElementById('portrait-img');
   const canvas = document.getElementById('portrait-canvas');
   if (!img || !canvas) return;
 
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  const GRID = 336;
-  canvas.width = GRID;
-  canvas.height = GRID;
+  const BASE_GRID = 112;
+  const HOVER_GRID = 224;
 
-  let lumaMap = null;
-  let pointer = null;
+  const lumaCache = {};
+  let hovered = false;
 
-  function buildLuma() {
+  function sampleLuma(grid) {
+    if (lumaCache[grid]) return lumaCache[grid];
     const off = document.createElement('canvas');
-    off.width = GRID;
-    off.height = GRID;
+    off.width = grid;
+    off.height = grid;
     const octx = off.getContext('2d');
     const s = Math.min(img.naturalWidth, img.naturalHeight);
     const sx = (img.naturalWidth - s) / 2;
     const sy = (img.naturalHeight - s) / 2;
-    octx.drawImage(img, sx, sy, s, s, 0, 0, GRID, GRID);
-    const src = octx.getImageData(0, 0, GRID, GRID).data;
-    lumaMap = new Float32Array(GRID * GRID);
-    for (let i = 0; i < GRID * GRID; i++) {
+    octx.drawImage(img, sx, sy, s, s, 0, 0, grid, grid);
+    const src = octx.getImageData(0, 0, grid, grid).data;
+    const map = new Float32Array(grid * grid);
+    for (let i = 0; i < grid * grid; i++) {
       const r = src[i * 4];
       const g = src[i * 4 + 1];
       const b = src[i * 4 + 2];
       let v = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-      v = Math.max(0, Math.min(1, (v - 0.5) * 1.08 + 0.51));
-      lumaMap[i] = v;
+      v = Math.max(0, Math.min(1, (v - 0.5) * 1.14 + 0.52));
+      map[i] = v;
     }
+    lumaCache[grid] = map;
+    return map;
   }
 
   function render() {
-    if (!lumaMap) return;
-    const pal = readPalette();
-    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-    const out = ctx.createImageData(GRID, GRID);
-    const d = out.data;
-
-    const LEVELS = 15;
-    const ramp = [];
-    for (let k = 0; k <= LEVELS; k++) {
-      ramp.push(lerpRgb(pal.bg, pal.ink, k / LEVELS));
+    if (!img.naturalWidth) return;
+    const grid = hovered && !prefersReducedMotion() ? HOVER_GRID : BASE_GRID;
+    const levels = hovered && !prefersReducedMotion() ? 7 : 3;
+    if (canvas.width !== grid || canvas.height !== grid) {
+      canvas.width = grid;
+      canvas.height = grid;
     }
 
-    for (let y = 0; y < GRID; y++) {
-      for (let x = 0; x < GRID; x++) {
-        const i = y * GRID + x;
+    const lumaMap = sampleLuma(grid);
+    const pal = readPalette();
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const out = ctx.createImageData(grid, grid);
+    const d = out.data;
+
+    const ramp = [];
+    for (let k = 0; k <= levels; k++) {
+      ramp.push(lerpRgb(pal.bg, pal.ink, k / levels));
+    }
+
+    for (let y = 0; y < grid; y++) {
+      for (let x = 0; x < grid; x++) {
+        const i = y * grid + x;
         const luma = lumaMap[i];
         const density = isDark ? luma : 1 - luma;
-
-        let smooth = false;
-        if (pointer && !prefersReducedMotion()) {
-          const dx = x - pointer.x;
-          const dy = y - pointer.y;
-          if (dx * dx + dy * dy < 5400) {
-            smooth = true;
-          }
-        }
-
-        if (smooth) {
-          setPixel(d, i * 4, lerpRgb(pal.bg, pal.ink, density));
-        } else {
-          const scaled = density * LEVELS;
-          const lo = Math.min(LEVELS, Math.floor(scaled));
-          const frac = scaled - lo;
-          const picked = frac > bayer4(x, y) && lo < LEVELS ? lo + 1 : lo;
-          setPixel(d, i * 4, ramp[picked]);
-        }
+        const scaled = density * levels;
+        const lo = Math.min(levels, Math.floor(scaled));
+        const frac = scaled - lo;
+        const picked = frac > bayer4(x, y) && lo < levels ? lo + 1 : lo;
+        setPixel(d, i * 4, ramp[picked]);
       }
     }
     ctx.putImageData(out, 0, 0);
   }
 
   function onReady() {
-    buildLuma();
     render();
     img.style.opacity = '0';
   }
@@ -200,17 +194,13 @@ export function initPortrait() {
     img.addEventListener('load', onReady, { once: true });
   }
 
-  canvas.addEventListener('pointermove', (e) => {
-    const rect = canvas.getBoundingClientRect();
-    pointer = {
-      x: ((e.clientX - rect.left) / rect.width) * GRID,
-      y: ((e.clientY - rect.top) / rect.height) * GRID,
-    };
+  canvas.addEventListener('pointerenter', () => {
+    hovered = true;
     render();
   });
 
   canvas.addEventListener('pointerleave', () => {
-    pointer = null;
+    hovered = false;
     render();
   });
 
