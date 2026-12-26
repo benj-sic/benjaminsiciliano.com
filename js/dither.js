@@ -581,20 +581,25 @@ function drawMLNetwork(ctx, w, h, scrollT, pointer, pal) {
   ctx.putImageData(out, 0, 0);
 }
 
-// Band 5: Hydrogen-like electron orbitals (1s, 2p, 3dz^2, 3dxy) rendered as Bayer probability clouds.
+// Band 5: Solid sculpted d and f electron orbital shapes (dz^2, dxy, fz^3, f-rosette).
 function drawOrbitals(ctx, w, h, scrollT, pointer, pal) {
   const out = ctx.createImageData(w, h);
   const d = out.data;
 
   const cy = h * 0.50;
-  const scale = h * 0.42;
-  const tilt = (scrollT - 0.5) * 0.6;
+  const baseScale = h * 0.42;
+  const tilt = (scrollT - 0.5) * 0.65;
   const orbitals = [
-    { x: w * 0.16, kind: '1s' },
-    { x: w * 0.39, kind: '2p' },
-    { x: w * 0.61, kind: '3dz2' },
-    { x: w * 0.84, kind: '3dxy' },
+    { x: w * 0.15, kind: 'dz2' },
+    { x: w * 0.38, kind: 'dxy' },
+    { x: w * 0.62, kind: 'fz3' },
+    { x: w * 0.85, kind: 'f6' },
   ];
+
+  // Precompute hover state per orbital so only hovered orbital lobes respond.
+  const hovered = orbitals.map((orb) =>
+    pointer ? Math.hypot(pointer.x - orb.x, pointer.y - cy) < baseScale * 1.05 : false
+  );
 
   for (let y = 0; y < h; y++) {
     const fade = Math.sin((y / Math.max(1, h - 1)) * Math.PI);
@@ -603,48 +608,42 @@ function drawOrbitals(ctx, w, h, scrollT, pointer, pal) {
 
       for (let k = 0; k < orbitals.length; k++) {
         const orb = orbitals[k];
+        const isHot = hovered[k];
+        const scale = isHot ? baseScale * 1.06 : baseScale;
         const dx = (x - orb.x) / scale;
         const dy = (y - cy) / scale;
         const r = Math.hypot(dx, dy);
-        if (r > 1.25) continue;
+        if (r > 1.08) continue;
 
         const theta = Math.atan2(dy, dx) + tilt * (k % 2 === 0 ? 1 : -1);
-        let prob = 0;
+        const c = Math.cos(theta - Math.PI * 0.5);
+        let lobeR = 0;
 
-        if (orb.kind === '1s') {
-          prob = Math.exp(-r * 3.1) * 1.1;
-        } else if (orb.kind === '2p') {
-          const ang = Math.cos(theta - Math.PI * 0.5);
-          const rad = r * Math.exp(-r * 2.15) * 2.8;
-          prob = rad * rad * ang * ang * 0.95;
-        } else if (orb.kind === '3dz2') {
-          const c = Math.cos(theta - Math.PI * 0.5);
-          const ang = (3 * c * c - 1) * 0.55;
-          const rad = r * Math.exp(-r * 1.95) * 2.6;
-          prob = rad * rad * ang * ang * 1.05;
+        if (orb.kind === 'dz2') {
+          lobeR = Math.abs(3 * c * c - 1) * 0.49;
+        } else if (orb.kind === 'dxy') {
+          lobeR = Math.abs(Math.sin(2 * theta)) * 0.96;
+        } else if (orb.kind === 'fz3') {
+          lobeR = Math.abs(5 * c * c * c - 3 * c) * 0.49;
         } else {
-          const ang = Math.sin(2 * theta);
-          const rad = r * Math.exp(-r * 1.95) * 2.6;
-          prob = rad * rad * ang * ang * 1.05;
+          lobeR = Math.abs(Math.sin(3 * theta)) * 0.96;
         }
 
-        if (pointer && prob > 0.04) {
-          const hoveredOrbital = Math.hypot(pointer.x - orb.x, pointer.y - cy) < scale * 1.05;
-          if (hoveredOrbital) {
-            prob *= 1.55;
-          }
+        if (r <= lobeR && lobeR > 0.04) {
+          // Solid sculpted shading: bright dense interior + crisp rim, fuller solid on hover.
+          const edgeRatio = r / lobeR;
+          const rim = edgeRatio > 0.84 ? 0.98 : 0.72 + (1 - edgeRatio) * 0.24;
+          const solid = isHot ? Math.min(1, rim + 0.24) : rim;
+          density = Math.max(density, solid);
         }
-
-        density = Math.max(density, Math.min(0.98, prob));
       }
 
       setPixel(d, (y * w + x) * 4, density > bayer(x, y) ? pal.ink : pal.bg);
     }
   }
 
-  // Subtle nucleus dot at the center of each orbital
   for (const orb of orbitals) {
-    drawDisk(d, w, h, orb.x, cy, 1.25, 0.95, pal);
+    drawDisk(d, w, h, orb.x, cy, 1.35, 1.0, pal);
   }
 
   ctx.putImageData(out, 0, 0);
