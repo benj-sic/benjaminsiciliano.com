@@ -611,10 +611,10 @@ function drawOrbitals(ctx, w, h, scrollT, pointer, pal) {
           prob = rad * rad * ang * ang * 1.05;
         }
 
-        if (pointer) {
-          const pd = Math.hypot(x - pointer.x, y - pointer.y);
-          if (pd < 24) {
-            prob += (1 - pd / 24) * 0.25 * Math.exp(-r * 1.2);
+        if (pointer && prob > 0.04) {
+          const hoveredOrbital = Math.hypot(pointer.x - orb.x, pointer.y - cy) < scale * 1.05;
+          if (hoveredOrbital) {
+            prob *= 1.55;
           }
         }
 
