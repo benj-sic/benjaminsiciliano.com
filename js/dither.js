@@ -367,10 +367,8 @@ function drawChannels(ctx, w, h, scrollT, pointer, pal) {
     return channels.some((cx) => Math.abs(x - cx) < channelHalfW);
   }
 
-  // Phospholipid bilayer: hydrophilic headgroups + dual hydrophobic tails with pointer fluidity
-  for (let x = 8; x < w - 8; x += 6.5) {
-    if (inChannel(x)) continue;
-    const ripple = Math.sin(x * 0.055 + scrollT * Math.PI * 2) * 0.9;
+  function membraneOffset(x) {
+    const ripple = Math.sin(x * 0.055 + scrollT * Math.PI * 2) * 1.4;
     let flexY = 0;
     let tiltX = 0;
     let boost = 0;
@@ -379,17 +377,22 @@ function drawChannels(ctx, w, h, scrollT, pointer, pal) {
       const dist = Math.hypot(dx, midY - pointer.y);
       if (dist < 36) {
         const k = 1 - dist / 36;
-        // Gently bow the membrane away from pointer vertically and sway tails laterally.
         const dir = pointer.y < midY ? 1 : -1;
         flexY = dir * k * 3.6;
         tiltX = (dx / Math.max(8, Math.abs(dx))) * k * 1.4;
         boost = k * 0.42;
       }
     }
+    return { offsetY: ripple + flexY, ripple, tiltX, boost };
+  }
 
-    const yTop = topHeadY + ripple + flexY;
-    const yBot = botHeadY + ripple + flexY;
-    const yMid = midY + ripple * 0.5 + flexY;
+  // Phospholipid bilayer: hydrophilic headgroups + dual hydrophobic tails with pointer fluidity
+  for (let x = 8; x < w - 8; x += 6.5) {
+    if (inChannel(x)) continue;
+    const { offsetY, ripple, tiltX, boost } = membraneOffset(x);
+    const yTop = topHeadY + offsetY;
+    const yBot = botHeadY + offsetY;
+    const yMid = midY + offsetY - ripple * 0.35;
     const headR = 2.1 + boost * 0.6;
     const tailD = Math.min(0.95, 0.48 + boost);
 
@@ -402,25 +405,39 @@ function drawChannels(ctx, w, h, scrollT, pointer, pal) {
     drawDitheredSegment(d, w, h, x + 0.9, yBot - headR, x + 1.2 + tiltX, yMid + 1.2, 0.75, tailD, pal);
   }
 
-  // Three clean transmembrane ion channels + ions streaming along the scroll gradient
+  // Three transmembrane ion channels waving and flexing in lockstep with the bilayer
   for (let c = 0; c < channels.length; c++) {
     const cx = channels[c];
-    const near = pointer && Math.hypot(pointer.x - cx, pointer.y - midY) < 26;
+    const centerOff = membraneOffset(cx);
+    const near = pointer && Math.hypot(pointer.x - cx, pointer.y - (midY + centerOff.offsetY)) < 28;
     const gap = near ? 4.4 : 3.4;
-    const wallDensity = near ? 0.96 : 0.82;
+    const wallDensity = Math.min(0.98, 0.82 + centerOff.boost * 0.4 + (near ? 0.14 : 0));
 
     for (const side of [-1, 1]) {
       const bx = cx + side * (gap + 2.2);
-      drawDitheredSegment(d, w, h, bx, topHeadY - 4, bx, botHeadY + 4, 2.4, wallDensity, pal);
+      const wallOff = membraneOffset(bx);
+      drawDitheredSegment(
+        d,
+        w,
+        h,
+        bx,
+        topHeadY - 4 + wallOff.offsetY,
+        bx,
+        botHeadY + 4 + wallOff.offsetY,
+        2.4,
+        wallDensity,
+        pal
+      );
     }
 
-    // Stream of ions flowing through each pore along scrollT
+    // Stream of ions flowing through each waving pore along scrollT
+    const poreMidY = midY + centerOff.offsetY;
     for (let k = 0; k < 5; k++) {
       const phase = (scrollT * 1.6 + k * 0.2 + c * 0.13) % 1;
       const iy = h * (0.08 + phase * 0.84);
-      const jitterX = Math.abs(iy - midY) < h * 0.18
+      const jitterX = Math.abs(iy - poreMidY) < h * 0.2
         ? 0
-        : (hash2(c * 13 + k, 7) - 0.5) * 14 * (Math.abs(iy - midY) / (h * 0.5));
+        : (hash2(c * 13 + k, 7) - 0.5) * 14 * (Math.abs(iy - poreMidY) / (h * 0.5));
       drawDisk(d, w, h, cx + jitterX, iy, 1.45, 0.95, pal);
     }
   }
