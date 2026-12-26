@@ -104,12 +104,11 @@ button:focus-visible {
   gap: 0.6rem;
 }
 
-.brand-pixel {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  background: var(--fg);
-  box-shadow: 4px 4px 0 0 var(--fg-faint);
+.brand-mark {
+  display: block;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
 }
 
 .topbar-controls {
