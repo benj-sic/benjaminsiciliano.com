@@ -324,21 +324,12 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
 .dither-canvas {
   display: block;
   width: 100%;
-  height: 124px;
+  height: 132px;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
   background: var(--bg);
-}
-
-.dither-canvas--tall {
-  height: 152px;
-}
-
-.dither-canvas--basal {
-  height: 104px;
-  border-bottom: none;
 }
 
 /* Section headings */
@@ -634,11 +625,7 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
   }
 
   .dither-canvas {
-    height: 104px;
-  }
-
-  .dither-canvas--tall {
-    height: 124px;
+    height: 108px;
   }
 }
 
