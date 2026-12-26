@@ -324,20 +324,39 @@ function drawChannels(ctx, w, h, scrollT, pointer, pal) {
     return channels.some((cx) => Math.abs(x - cx) < channelHalfW);
   }
 
-  // Phospholipid bilayer: hydrophilic headgroups + dual hydrophobic tails
+  // Phospholipid bilayer: hydrophilic headgroups + dual hydrophobic tails with pointer fluidity
   for (let x = 8; x < w - 8; x += 6.5) {
     if (inChannel(x)) continue;
     const ripple = Math.sin(x * 0.055 + scrollT * Math.PI * 2) * 0.9;
-    const yTop = topHeadY + ripple;
-    const yBot = botHeadY + ripple;
+    let flexY = 0;
+    let tiltX = 0;
+    let boost = 0;
+    if (pointer) {
+      const dx = x - pointer.x;
+      const dist = Math.hypot(dx, midY - pointer.y);
+      if (dist < 36) {
+        const k = 1 - dist / 36;
+        // Gently bow the membrane away from pointer vertically and sway tails laterally.
+        const dir = pointer.y < midY ? 1 : -1;
+        flexY = dir * k * 3.6;
+        tiltX = (dx / Math.max(8, Math.abs(dx))) * k * 1.4;
+        boost = k * 0.42;
+      }
+    }
 
-    drawDisk(d, w, h, x, yTop, 2.1, 0.9, pal, true);
-    drawDitheredSegment(d, w, h, x - 0.9, yTop + 2.1, x - 1.2, midY - 1.2, 0.75, 0.48, pal);
-    drawDitheredSegment(d, w, h, x + 0.9, yTop + 2.1, x + 1.2, midY - 1.2, 0.75, 0.48, pal);
+    const yTop = topHeadY + ripple + flexY;
+    const yBot = botHeadY + ripple + flexY;
+    const yMid = midY + ripple * 0.5 + flexY;
+    const headR = 2.1 + boost * 0.6;
+    const tailD = Math.min(0.95, 0.48 + boost);
 
-    drawDisk(d, w, h, x, yBot, 2.1, 0.9, pal, true);
-    drawDitheredSegment(d, w, h, x - 0.9, yBot - 2.1, x - 1.2, midY + 1.2, 0.75, 0.48, pal);
-    drawDitheredSegment(d, w, h, x + 0.9, yBot - 2.1, x + 1.2, midY + 1.2, 0.75, 0.48, pal);
+    drawDisk(d, w, h, x, yTop, headR, Math.min(1, 0.9 + boost * 0.25), pal, true);
+    drawDitheredSegment(d, w, h, x - 0.9, yTop + headR, x - 1.2 + tiltX, yMid - 1.2, 0.75, tailD, pal);
+    drawDitheredSegment(d, w, h, x + 0.9, yTop + headR, x + 1.2 + tiltX, yMid - 1.2, 0.75, tailD, pal);
+
+    drawDisk(d, w, h, x, yBot, headR, Math.min(1, 0.9 + boost * 0.25), pal, true);
+    drawDitheredSegment(d, w, h, x - 0.9, yBot - headR, x - 1.2 + tiltX, yMid + 1.2, 0.75, tailD, pal);
+    drawDitheredSegment(d, w, h, x + 0.9, yBot - headR, x + 1.2 + tiltX, yMid + 1.2, 0.75, tailD, pal);
   }
 
   // Three clean transmembrane ion channels + ions streaming along the scroll gradient
