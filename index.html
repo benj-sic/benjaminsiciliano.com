@@ -50,8 +50,8 @@
         document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
       })();
     </script>
-    <link rel="stylesheet" href="css/tokens.css?v=23" />
-    <link rel="stylesheet" href="css/main.css?v=23" />
+    <link rel="stylesheet" href="css/tokens.css?v=24" />
+    <link rel="stylesheet" href="css/main.css?v=24" />
   </head>
   <body>
     <a class="skip-link" href="#about">Skip to content</a>
@@ -76,11 +76,9 @@
         </a>
         <div class="topbar-controls">
           <nav class="nav-links" aria-label="Primary">
-            <a href="#about">About</a>
-            <a href="#work">Work</a>
-            <a href="#education">Education</a>
-            <a href="#research">Research</a>
-            <a href="#engineering">Engineering</a>
+            <a href="#timeline">Timeline</a>
+            <a href="#papers">Papers</a>
+            <a href="#code">Code</a>
             <a href="#contact">Contact</a>
           </nav>
           <button
@@ -145,11 +143,9 @@
     </header>
 
     <aside class="depth-rail" aria-label="Sections">
-      <a href="#about"><span class="depth-pip"></span>About</a>
-      <a href="#work"><span class="depth-pip"></span>Work</a>
-      <a href="#education"><span class="depth-pip"></span>Education</a>
-      <a href="#research"><span class="depth-pip"></span>Research</a>
-      <a href="#engineering"><span class="depth-pip"></span>Engineering</a>
+      <a href="#timeline"><span class="depth-pip"></span>Timeline</a>
+      <a href="#papers"><span class="depth-pip"></span>Papers</a>
+      <a href="#code"><span class="depth-pip"></span>Code</a>
       <a href="#contact"><span class="depth-pip"></span>Contact</a>
     </aside>
 
@@ -214,8 +210,8 @@
         <canvas class="dither-canvas" data-band="synapses"></canvas>
       </div>
 
-      <section id="work" class="layer">
-        <h2 class="section-heading">Work</h2>
+      <section id="timeline" class="layer">
+        <h2 class="section-heading">Timeline</h2>
 
         <ol class="timeline">
           <li class="timeline-item">
@@ -289,15 +285,11 @@
             </div>
           </li>
         </ol>
-      </section>
 
-      <!-- Ion Channels in Lipid Bilayer -->
-      <div class="dither-band" aria-hidden="true">
-        <canvas class="dither-canvas" data-band="channels"></canvas>
-      </div>
-
-      <section id="education" class="layer">
-        <h2 class="section-heading">Education</h2>
+        <!-- Ion Channels in Lipid Bilayer -->
+        <div class="dither-band dither-band--inline" aria-hidden="true">
+          <canvas class="dither-canvas" data-band="channels"></canvas>
+        </div>
 
         <ol class="timeline">
           <li class="timeline-item">
@@ -344,8 +336,8 @@
         <canvas class="dither-canvas" data-band="dna"></canvas>
       </div>
 
-      <section id="research" class="layer">
-        <h2 class="section-heading">Research</h2>
+      <section id="papers" class="layer">
+        <h2 class="section-heading">Papers</h2>
 
         <ol class="pub-list">
           <li class="pub-item">
@@ -498,8 +490,8 @@
         <canvas class="dither-canvas" data-band="ml-network"></canvas>
       </div>
 
-      <section id="engineering" class="layer">
-        <h2 class="section-heading">Engineering</h2>
+      <section id="code" class="layer">
+        <h2 class="section-heading">Code</h2>
 
         <p class="interests-lead">
           Open-source scientific AI infrastructure, sequencing and omics pipelines, and evaluation

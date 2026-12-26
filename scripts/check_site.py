@@ -92,7 +92,7 @@ def main() -> int:
         if not target.exists():
             errors.append(f"Broken local {key}: {ref}")
 
-    required_ids = {"about", "work", "education", "research", "engineering", "contact", "theme-toggle"}
+    required_ids = {"about", "timeline", "papers", "code", "contact", "theme-toggle"}
     missing_ids = required_ids - set(parser.ids)
     if missing_ids:
         errors.append(f"Missing required element IDs: {sorted(missing_ids)}")
