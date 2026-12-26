@@ -232,130 +232,68 @@ export function initPortrait() {
   window.addEventListener('themechange', render);
 }
 
-// Band 1: Human biological neural network (interconnected neurons, dendrites, axons, and synapses).
-function drawBioNet(ctx, w, h, scrollT, pointer, pal) {
+// Band 1: Series of three synaptic clefts with neurotransmitters flowing across each cleft.
+function drawSynapses(ctx, w, h, scrollT, pointer, pal) {
   const out = ctx.createImageData(w, h);
   const d = out.data;
 
   for (let y = 0; y < h; y++) {
     const fade = Math.sin((y / Math.max(1, h - 1)) * Math.PI);
-    const bgDensity = 0.025 * fade;
+    const bgDensity = 0.02 * fade;
     for (let x = 0; x < w; x++) {
       setPixel(d, (y * w + x) * 4, bgDensity > bayer(x, y) ? pal.ink : pal.bg);
     }
   }
 
-  const neurons = [
-    { x: 0.14, y: 0.32, r: 4.2 },
-    { x: 0.17, y: 0.70, r: 4.0 },
-    { x: 0.36, y: 0.50, r: 4.8 },
-    { x: 0.53, y: 0.25, r: 4.1 },
-    { x: 0.56, y: 0.74, r: 4.3 },
-    { x: 0.74, y: 0.46, r: 4.7 },
-    { x: 0.87, y: 0.66, r: 3.9 },
-  ];
+  const centers = [w * 0.22, w * 0.50, w * 0.78];
+  const preBottomY = h * 0.38;
+  const postTopY = h * 0.64;
 
-  // Directed axonal projections [fromIdx, toIdx]
-  const synapses = [
-    [0, 2], [0, 3],
-    [1, 2], [1, 4],
-    [2, 3], [2, 4], [2, 5],
-    [3, 5],
-    [4, 5], [4, 6],
-    [5, 6],
-  ];
+  for (let s = 0; s < centers.length; s++) {
+    const cx = centers[s];
+    const near = pointer && Math.hypot(pointer.x - cx, pointer.y - h * 0.5) < 30;
+    const boost = near ? 0.25 : 0;
 
-  const waveX = (0.10 + scrollT * 0.80) * w;
-
-  let hotIdx = -1;
-  if (pointer) {
-    let best = 24;
-    for (let i = 0; i < neurons.length; i++) {
-      const dist = Math.hypot(neurons[i].x * w - pointer.x, neurons[i].y * h - pointer.y);
-      if (dist < best) {
-        best = dist;
-        hotIdx = i;
-      }
+    // Presynaptic axon stalk + rounded terminal bulb (top)
+    const stalkHalf = 4.2;
+    const bulbHalf = 14.5;
+    for (const side of [-1, 1]) {
+      drawDitheredSegment(d, w, h, cx + side * stalkHalf, 4, cx + side * stalkHalf, h * 0.16, 1.0, 0.78 + boost, pal);
+      drawDitheredSegment(d, w, h, cx + side * stalkHalf, h * 0.16, cx + side * bulbHalf, h * 0.28, 1.05, 0.8 + boost, pal);
+      drawDitheredSegment(d, w, h, cx + side * bulbHalf, h * 0.28, cx + side * (bulbHalf - 3), preBottomY, 1.05, 0.84 + boost, pal);
     }
-  }
+    // Presynaptic active zone membrane
+    drawDitheredSegment(d, w, h, cx - (bulbHalf - 3), preBottomY, cx + (bulbHalf - 3), preBottomY, 1.1, 0.88 + boost, pal);
 
-  // Draw branching dendrites around each soma
-  for (let i = 0; i < neurons.length; i++) {
-    const nx = neurons[i].x * w;
-    const ny = neurons[i].y * h;
-    const hot = i === hotIdx ? 0.3 : 0;
-    for (let k = 0; k < 5; k++) {
-      const a = (k / 5) * Math.PI * 2 + hash2(i, k * 7) * 0.9;
-      const len = 8 + hash2(i * 11, k) * 6;
-      const mx = nx + Math.cos(a) * len;
-      const my = ny + Math.sin(a) * len;
-      drawDitheredSegment(d, w, h, nx, ny, mx, my, 0.9, 0.54 + hot, pal);
-      // Secondary fine dendritic fork
-      for (const fork of [-0.45, 0.45]) {
-        const fx = mx + Math.cos(a + fork) * (len * 0.55);
-        const fy = my + Math.sin(a + fork) * (len * 0.55);
-        drawDitheredSegment(d, w, h, mx, my, fx, fy, 0.7, 0.36 + hot, pal);
-      }
-    }
-  }
-
-  // Draw slightly curved axonal pathways and synaptic boutons
-  for (let s = 0; s < synapses.length; s++) {
-    const [a, b] = synapses[s];
-    const x0 = neurons[a].x * w;
-    const y0 = neurons[a].y * h;
-    const x1 = neurons[b].x * w;
-    const y1 = neurons[b].y * h;
-    const dx = x1 - x0;
-    const dy = y1 - y0;
-    const dist = Math.max(1, Math.hypot(dx, dy));
-    const bow = ((s % 2 === 0 ? 1 : -1) * 5.5) / dist;
-    const cx = (x0 + x1) * 0.5 - dy * bow;
-    const cy = (y0 + y1) * 0.5 + dx * bow;
-
-    const midX = (x0 + x1) * 0.5;
-    const pulse = Math.exp(-Math.pow((midX - waveX) / (w * 0.09), 2)) * 0.42;
-    const isHot = a === hotIdx || b === hotIdx;
-    const density = Math.min(0.98, 0.46 + pulse + (isHot ? 0.38 : 0));
-
-    // Quadratic bezier polyline for organic axonal curvature
-    const segs = 10;
-    let px = x0;
-    let py = y0;
-    for (let tStep = 1; tStep <= segs; tStep++) {
-      const t = tStep / segs;
-      const inv = 1 - t;
-      const qx = inv * inv * x0 + 2 * inv * t * cx + t * t * x1;
-      const qy = inv * inv * y0 + 2 * inv * t * cy + t * t * y1;
-      drawDitheredSegment(d, w, h, px, py, qx, qy, isHot ? 1.15 : 0.9, density, pal);
-      px = qx;
-      py = qy;
+    // Docked synaptic vesicles inside the presynaptic terminal
+    const vesicles = [
+      [-6, -9], [0, -12], [6, -9], [-4, -4], [4, -4],
+    ];
+    for (const [vx, vy] of vesicles) {
+      drawDisk(d, w, h, cx + vx, preBottomY + vy, 2.2, 0.86, pal, true);
     }
 
-    // Synaptic bouton right before target soma
-    const bt = 0.84;
-    const binv = 1 - bt;
-    const bx = binv * binv * x0 + 2 * binv * bt * cx + bt * bt * x1;
-    const by = binv * binv * y0 + 2 * binv * bt * cy + bt * bt * y1;
-    drawDisk(d, w, h, bx, by, 1.8, 0.9, pal);
+    // Neurotransmitter molecules flowing across the synaptic cleft
+    for (let k = 0; k < 9; k++) {
+      const seed = hash2(s * 23 + k, 41);
+      const phase = (scrollT * 1.45 + seed + s * 0.17) % 1;
+      const spreadX = (hash2(s * 11 + k, 89) - 0.5) * (bulbHalf * 1.65);
+      const nx = cx + spreadX * (0.55 + phase * 0.45);
+      const ny = preBottomY + 2.5 + phase * (postTopY - preBottomY - 5);
+      drawDisk(d, w, h, nx, ny, near ? 1.35 : 1.15, 0.94, pal);
+    }
 
-    // Traveling action-potential spark along active axon
-    const pt = (scrollT * 1.3 + s * 0.19) % 1;
-    const pinv = 1 - pt;
-    const sx = pinv * pinv * x0 + 2 * pinv * pt * cx + pt * pt * x1;
-    const sy = pinv * pinv * y0 + 2 * pinv * pt * cy + pt * pt * y1;
-    drawDisk(d, w, h, sx, sy, 1.5, 0.98, pal);
-  }
+    // Postsynaptic membrane + dendrite base (bottom)
+    drawDitheredSegment(d, w, h, cx - (bulbHalf - 2), postTopY, cx + (bulbHalf - 2), postTopY, 1.15, 0.88 + boost, pal);
+    for (const side of [-1, 1]) {
+      drawDitheredSegment(d, w, h, cx + side * (bulbHalf - 2), postTopY, cx + side * (bulbHalf + 1), h * 0.76, 1.05, 0.8 + boost, pal);
+      drawDitheredSegment(d, w, h, cx + side * (bulbHalf + 1), h * 0.76, cx + side * (stalkHalf + 1), h - 4, 1.0, 0.76 + boost, pal);
+    }
 
-  // Draw somas and nuclei on top
-  for (let i = 0; i < neurons.length; i++) {
-    const nx = neurons[i].x * w;
-    const ny = neurons[i].y * h;
-    const pulse = Math.exp(-Math.pow((nx - waveX) / (w * 0.08), 2)) * 0.35;
-    const isHot = i === hotIdx;
-    drawDisk(d, w, h, nx, ny, neurons[i].r + 2.2, 0.24 + pulse + (isHot ? 0.3 : 0), pal);
-    drawDisk(d, w, h, nx, ny, neurons[i].r, 0.96, pal, true);
-    drawDisk(d, w, h, nx, ny, 1.7, 1.0, pal);
+    // Three postsynaptic receptor sites along the cleft-facing membrane
+    for (const rx of [-7, 0, 7]) {
+      drawDisk(d, w, h, cx + rx, postTopY - 1.5, 1.8, 0.94, pal);
+    }
   }
 
   ctx.putImageData(out, 0, 0);
@@ -668,7 +606,7 @@ function drawPCB(ctx, w, h, scrollT, pointer, pal) {
 }
 
 const RENDERERS = {
-  'bio-net': drawBioNet,
+  synapses: drawSynapses,
   channels: drawChannels,
   dna: drawDNA,
   'ml-network': drawMLNetwork,
