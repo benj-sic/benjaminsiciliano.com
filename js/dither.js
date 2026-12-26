@@ -232,7 +232,7 @@ export function initPortrait() {
   window.addEventListener('themechange', render);
 }
 
-// Band 1: Two neurons tip-to-tail (left -> right) with electrical-to-chemical-to-electrical signaling.
+// Band 1: Three simple neurons tip-to-tail (left -> right) with electrical-to-chemical-to-electrical signaling.
 function drawSynapses(ctx, w, h, scrollT, pointer, pal) {
   const out = ctx.createImageData(w, h);
   const d = out.data;
@@ -246,97 +246,83 @@ function drawSynapses(ctx, w, h, scrollT, pointer, pal) {
   }
 
   const cy = h * 0.50;
-  const pulseX = (0.06 + scrollT * 0.88) * w;
+  const pulseX = (0.05 + scrollT * 0.90) * w;
 
   function signalAt(x, y) {
-    let b = Math.exp(-Math.pow((x - pulseX) / (w * 0.06), 2)) * 0.52;
+    let b = Math.exp(-Math.pow((x - pulseX) / (w * 0.05), 2)) * 0.54;
     if (pointer) {
       const pd = Math.hypot(x - pointer.x, y - pointer.y);
-      if (pd < 24) b += (1 - pd / 24) * 0.4;
+      if (pd < 20) b += (1 - pd / 20) * 0.42;
     }
     return b;
   }
 
   const units = [
-    { somaX: w * 0.16, axonEnd: w * 0.39, termX: w * 0.44, cleftEnd: w * 0.52 },
-    { somaX: w * 0.62, axonEnd: w * 0.85, termX: w * 0.90, cleftEnd: w * 0.97 },
+    { somaX: w * 0.12, axonEnd: w * 0.255, termX: w * 0.29, cleftEnd: w * 0.365 },
+    { somaX: w * 0.43, axonEnd: w * 0.565, termX: w * 0.60, cleftEnd: w * 0.675 },
+    { somaX: w * 0.74, axonEnd: w * 0.875, termX: w * 0.91, cleftEnd: w * 0.975 },
   ];
 
   for (let u = 0; u < units.length; u++) {
     const { somaX, axonEnd, termX, cleftEnd } = units[u];
 
-    // Receiving dendritic arbor on the left of each soma
-    const dMids = [
-      [somaX - w * 0.045, cy - h * 0.14],
-      [somaX - w * 0.050, cy],
-      [somaX - w * 0.045, cy + h * 0.14],
-    ];
+    // Simple receiving dendrites on the left of each soma
     const dTips = [
-      [somaX - w * 0.088, cy - h * 0.23],
-      [somaX - w * 0.095, cy - h * 0.09],
-      [somaX - w * 0.098, cy],
-      [somaX - w * 0.095, cy + h * 0.09],
-      [somaX - w * 0.088, cy + h * 0.23],
-    ];
-    const dLinks = [
-      [0, 0], [0, 1],
-      [1, 1], [1, 2], [1, 3],
-      [2, 3], [2, 4],
+      [somaX - w * 0.052, cy - h * 0.14],
+      [somaX - w * 0.058, cy],
+      [somaX - w * 0.052, cy + h * 0.14],
     ];
 
-    for (const [mx, my] of dMids) {
-      drawDitheredSegment(d, w, h, somaX, cy, mx, my, 1.3, 0.72 + signalAt(mx, my), pal);
-    }
-    for (const [mi, ti] of dLinks) {
-      const [x0, y0] = dMids[mi];
-      const [x1, y1] = dTips[ti];
-      drawDitheredSegment(d, w, h, x0, y0, x1, y1, 0.9, 0.62 + signalAt(x1, y1), pal);
-      drawDisk(d, w, h, x1, y1, 1.15, 0.82, pal);
+    for (const [tx, ty] of dTips) {
+      drawDitheredSegment(d, w, h, somaX, cy, tx, ty, 0.85, 0.70 + signalAt(tx, ty), pal);
+      drawDisk(d, w, h, tx, ty, 0.9, 0.84, pal);
     }
 
-    // Myelinated axon running rightward with three sheaths & Nodes of Ranvier
-    const axonStart = somaX + 4.5;
-    drawDitheredSegment(d, w, h, axonStart, cy, axonEnd, cy, 0.95, 0.78 + signalAt((axonStart + axonEnd) * 0.5, cy), pal);
+    // Myelinated axon running rightward with two sheaths & Node of Ranvier
+    const axonStart = somaX + 3.2;
+    drawDitheredSegment(
+      d, w, h, axonStart, cy, axonEnd, cy, 0.75,
+      0.78 + signalAt((axonStart + axonEnd) * 0.5, cy), pal
+    );
     const span = axonEnd - axonStart;
-    for (let s = 0; s < 3; s++) {
-      const sx = axonStart + span * (0.20 + s * 0.30);
-      const halfLen = span * 0.105;
+    for (let s = 0; s < 2; s++) {
+      const sx = axonStart + span * (0.30 + s * 0.40);
+      const halfLen = span * 0.14;
       const sig = signalAt(sx, cy);
-      drawDitheredSegment(d, w, h, sx - halfLen, cy, sx + halfLen, cy, 2.3, 0.48 + sig, pal);
-      // Bright electrical spark at the Node of Ranvier when action potential passes
+      drawDitheredSegment(d, w, h, sx - halfLen, cy, sx + halfLen, cy, 1.75, 0.50 + sig, pal);
       if (sig > 0.28) {
-        const nodeX = sx + halfLen + 2;
-        drawDisk(d, w, h, nodeX, cy, 1.9, 1.0, pal);
+        const nodeX = sx + halfLen + 1.8;
+        drawDisk(d, w, h, nodeX, cy, 1.5, 1.0, pal);
       }
     }
 
     // Presynaptic axon terminal boutons on the right
     const boutons = [
-      [termX, cy - h * 0.16],
-      [termX + 2, cy],
-      [termX, cy + h * 0.16],
+      [termX, cy - h * 0.11],
+      [termX + 1.5, cy],
+      [termX, cy + h * 0.11],
     ];
     for (let b = 0; b < boutons.length; b++) {
       const [bx, by] = boutons[b];
       const bSig = signalAt(bx, by);
-      drawDitheredSegment(d, w, h, axonEnd, cy, bx, by, 1.05, 0.74 + bSig, pal);
-      drawDisk(d, w, h, bx, by, 2.0, 0.94, pal, true);
+      drawDitheredSegment(d, w, h, axonEnd, cy, bx, by, 0.8, 0.74 + bSig, pal);
+      drawDisk(d, w, h, bx, by, 1.45, 0.94, pal, true);
 
       // Chemical neurotransmitter vesicles diffusing horizontally across the cleft
-      for (let p = 0; p < 5; p++) {
+      for (let p = 0; p < 3; p++) {
         const seed = hash2(u * 31 + b * 11 + p, 53);
         const drift = (scrollT * 1.4 + seed) % 1;
-        const px = bx + 2.5 + drift * (cleftEnd - bx - 2.5);
-        const py = by + (hash2(u * 17 + b * 7 + p, 97) - 0.5) * h * 0.16 * (0.4 + drift * 0.7);
-        drawDisk(d, w, h, px, py, 1.1, 0.85 + signalAt(px, py) * 0.3, pal);
+        const px = bx + 2.0 + drift * (cleftEnd - bx - 2.0);
+        const py = by + (hash2(u * 17 + b * 7 + p, 97) - 0.5) * h * 0.11 * (0.4 + drift * 0.7);
+        drawDisk(d, w, h, px, py, 0.9, 0.85 + signalAt(px, py) * 0.3, pal);
       }
     }
 
-    // Pyramidal soma and nucleus
+    // Soma and nucleus
     const somaSig = signalAt(somaX, cy);
-    drawDisk(d, w, h, somaX, cy, 6.8, 0.26 + somaSig, pal);
-    drawDisk(d, w, h, somaX, cy, 4.6, 0.95, pal, true);
-    drawDisk(d, w, h, somaX, cy, 1.8, 1.0, pal);
+    drawDisk(d, w, h, somaX, cy, 4.6, 0.24 + somaSig, pal);
+    drawDisk(d, w, h, somaX, cy, 3.2, 0.95, pal, true);
+    drawDisk(d, w, h, somaX, cy, 1.25, 1.0, pal);
   }
 
   ctx.putImageData(out, 0, 0);
