@@ -347,11 +347,7 @@ function drawChannels(ctx, w, h, scrollT, pointer, pal) {
   const botHeadY = h * 0.64;
   const midY = h * 0.50;
   const channels = [w * 0.25, w * 0.50, w * 0.75];
-  const channelHalfW = 10;
-
-  function inChannel(x) {
-    return channels.some((cx) => Math.abs(x - cx) < channelHalfW);
-  }
+  const channelClearance = 10.2;
 
   function membraneOffset(x) {
     const ripple = Math.sin(x * 0.055 + scrollT * Math.PI * 2) * 1.4;
@@ -372,23 +368,36 @@ function drawChannels(ctx, w, h, scrollT, pointer, pal) {
     return { offsetY: ripple + flexY, ripple, tiltX, boost };
   }
 
+  // Partition bilayer into exact segments between channels so lipids sit snug on both sides.
+  const segments = [
+    [8, channels[0] - channelClearance],
+    [channels[0] + channelClearance, channels[1] - channelClearance],
+    [channels[1] + channelClearance, channels[2] - channelClearance],
+    [channels[2] + channelClearance, w - 8],
+  ];
+
   // Phospholipid bilayer: hydrophilic headgroups + dual hydrophobic tails with pointer fluidity
-  for (let x = 8; x < w - 8; x += 6.5) {
-    if (inChannel(x)) continue;
-    const { offsetY, ripple, tiltX, boost } = membraneOffset(x);
-    const yTop = topHeadY + offsetY;
-    const yBot = botHeadY + offsetY;
-    const yMid = midY + offsetY - ripple * 0.35;
-    const headR = 2.1 + boost * 0.6;
-    const tailD = Math.min(0.95, 0.48 + boost);
+  for (const [segStart, segEnd] of segments) {
+    const span = segEnd - segStart;
+    if (span <= 0) continue;
+    const count = Math.max(1, Math.round(span / 6.5));
+    for (let i = 0; i <= count; i++) {
+      const x = segStart + (span * i) / count;
+      const { offsetY, ripple, tiltX, boost } = membraneOffset(x);
+      const yTop = topHeadY + offsetY;
+      const yBot = botHeadY + offsetY;
+      const yMid = midY + offsetY - ripple * 0.35;
+      const headR = 2.1 + boost * 0.6;
+      const tailD = Math.min(0.95, 0.48 + boost);
 
-    drawDisk(d, w, h, x, yTop, headR, Math.min(1, 0.9 + boost * 0.25), pal, true);
-    drawDitheredSegment(d, w, h, x - 0.9, yTop + headR, x - 1.2 + tiltX, yMid - 1.2, 0.75, tailD, pal);
-    drawDitheredSegment(d, w, h, x + 0.9, yTop + headR, x + 1.2 + tiltX, yMid - 1.2, 0.75, tailD, pal);
+      drawDisk(d, w, h, x, yTop, headR, Math.min(1, 0.9 + boost * 0.25), pal, true);
+      drawDitheredSegment(d, w, h, x - 0.9, yTop + headR, x - 1.2 + tiltX, yMid - 1.2, 0.75, tailD, pal);
+      drawDitheredSegment(d, w, h, x + 0.9, yTop + headR, x + 1.2 + tiltX, yMid - 1.2, 0.75, tailD, pal);
 
-    drawDisk(d, w, h, x, yBot, headR, Math.min(1, 0.9 + boost * 0.25), pal, true);
-    drawDitheredSegment(d, w, h, x - 0.9, yBot - headR, x - 1.2 + tiltX, yMid + 1.2, 0.75, tailD, pal);
-    drawDitheredSegment(d, w, h, x + 0.9, yBot - headR, x + 1.2 + tiltX, yMid + 1.2, 0.75, tailD, pal);
+      drawDisk(d, w, h, x, yBot, headR, Math.min(1, 0.9 + boost * 0.25), pal, true);
+      drawDitheredSegment(d, w, h, x - 0.9, yBot - headR, x - 1.2 + tiltX, yMid + 1.2, 0.75, tailD, pal);
+      drawDitheredSegment(d, w, h, x + 0.9, yBot - headR, x + 1.2 + tiltX, yMid + 1.2, 0.75, tailD, pal);
+    }
   }
 
   // Three transmembrane ion channels waving and flexing in lockstep with the bilayer
