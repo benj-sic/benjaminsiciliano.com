@@ -413,8 +413,15 @@ function drawDNA(ctx, w, h, scrollT, pointer, pal) {
       const d2 = Math.abs(y - y2);
 
       let density = 0;
-      if (d1 < 3.2) density = Math.max(density, (1 - d1 / 3.2) * 0.92);
-      if (d2 < 3.2) density = Math.max(density, (1 - d2 / 3.2) * 0.72);
+      let onDNA = false;
+      if (d1 < 3.2) {
+        density = Math.max(density, (1 - d1 / 3.2) * 0.92);
+        onDNA = true;
+      }
+      if (d2 < 3.2) {
+        density = Math.max(density, (1 - d2 / 3.2) * 0.72);
+        onDNA = true;
+      }
 
       if (x % 6 === 0) {
         const yMin = Math.min(y1, y2);
@@ -422,16 +429,17 @@ function drawDNA(ctx, w, h, scrollT, pointer, pal) {
         if (y > yMin + 1 && y < yMax - 1) {
           const baseWeight = 0.35 + hash2(Math.floor(x / 6), 11) * 0.45;
           density = Math.max(density, baseWeight);
+          onDNA = true;
         }
       }
 
       const distCenter = Math.abs(y - cy) / cy;
       density = Math.max(density, (1 - distCenter) * 0.08);
 
-      if (pointer) {
+      if (pointer && onDNA) {
         const dx = Math.abs(x - pointer.x);
-        if (dx < 5) {
-          density = Math.min(1, density + (1 - dx / 5) * 0.35);
+        if (dx < 16) {
+          density = Math.min(1, density + (1 - dx / 16) * 0.52);
         }
       }
 
