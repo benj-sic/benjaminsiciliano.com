@@ -238,18 +238,24 @@ export function initPortrait() {
   window.addEventListener('themechange', render);
 }
 
-// Band 1: Biological neural circuit spanning the band with dendritic arbors, curved axons, and action potentials.
-function drawSynapses(ctx, w, h, scrollT, pointer, pal) {
-  const out = ctx.createImageData(w, h);
-  const d = out.data;
+function bandBgDensity(y, h) {
+  return 0.015 * Math.sin((y / Math.max(1, h - 1)) * Math.PI);
+}
 
+function fillBandBackground(d, w, h, pal) {
   for (let y = 0; y < h; y++) {
-    const fade = Math.sin((y / Math.max(1, h - 1)) * Math.PI);
-    const bgDensity = 0.02 * fade;
+    const bgDensity = bandBgDensity(y, h);
     for (let x = 0; x < w; x++) {
       setPixel(d, (y * w + x) * 4, bgDensity > bayer(x, y) ? pal.ink : pal.bg);
     }
   }
+}
+
+// Band 1: Biological neural circuit spanning the band with dendritic arbors, curved axons, and action potentials.
+function drawSynapses(ctx, w, h, scrollT, pointer, pal) {
+  const out = ctx.createImageData(w, h);
+  const d = out.data;
+  fillBandBackground(d, w, h, pal);
 
   const nodes = [
     { x: w * 0.09, y: h * 0.30 },
@@ -371,15 +377,7 @@ function drawSynapses(ctx, w, h, scrollT, pointer, pal) {
 function drawChannels(ctx, w, h, scrollT, pointer, pal) {
   const out = ctx.createImageData(w, h);
   const d = out.data;
-
-  // Static subtle background matching the other bands (no scroll-driven background dither).
-  for (let y = 0; y < h; y++) {
-    const fade = Math.sin((y / Math.max(1, h - 1)) * Math.PI);
-    const bgDensity = 0.015 * fade;
-    for (let x = 0; x < w; x++) {
-      setPixel(d, (y * w + x) * 4, bgDensity > bayer(x, y) ? pal.ink : pal.bg);
-    }
-  }
+  fillBandBackground(d, w, h, pal);
 
   const topHeadY = h * 0.36;
   const botHeadY = h * 0.64;
@@ -526,8 +524,7 @@ function drawDNA(ctx, w, h, scrollT, pointer, pal) {
         }
       }
 
-      const distCenter = Math.abs(y - cy) / cy;
-      density = Math.max(density, (1 - distCenter) * 0.08);
+      density = Math.max(density, bandBgDensity(y, h));
 
       if (pointer && onDNA) {
         const dx = Math.abs(x - pointer.x);
@@ -547,14 +544,7 @@ function drawDNA(ctx, w, h, scrollT, pointer, pal) {
 function drawMLNetwork(ctx, w, h, scrollT, pointer, pal) {
   const out = ctx.createImageData(w, h);
   const d = out.data;
-
-  for (let y = 0; y < h; y++) {
-    const fade = Math.sin((y / Math.max(1, h - 1)) * Math.PI);
-    const bgDensity = 0.015 * fade;
-    for (let x = 0; x < w; x++) {
-      setPixel(d, (y * w + x) * 4, bgDensity > bayer(x, y) ? pal.ink : pal.bg);
-    }
-  }
+  fillBandBackground(d, w, h, pal);
 
   const layers = [
     { x: 0.16, ys: [0.34, 0.66] },
@@ -687,14 +677,7 @@ function drawOrbitals(ctx, w, h, scrollT, pointer, pal) {
     };
   });
 
-  // Subtle vertical-fade background matching the other bands.
-  for (let y = 0; y < h; y++) {
-    const fade = Math.sin((y / Math.max(1, h - 1)) * Math.PI);
-    const bgDensity = 0.015 * fade;
-    for (let x = 0; x < w; x++) {
-      setPixel(d, (y * w + x) * 4, bgDensity > bayer(x, y) ? pal.ink : pal.bg);
-    }
-  }
+  fillBandBackground(d, w, h, pal);
 
   const STEPS = 12;
   const DZ = 2 / STEPS;
