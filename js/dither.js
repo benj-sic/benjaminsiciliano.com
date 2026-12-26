@@ -232,7 +232,7 @@ export function initPortrait() {
   window.addEventListener('themechange', render);
 }
 
-// Band 1: Three simple neurons tip-to-tail (left -> right) with electrical-to-chemical-to-electrical signaling.
+// Band 1: Biological neural circuit spanning the band with dendritic arbors, curved axons, and action potentials.
 function drawSynapses(ctx, w, h, scrollT, pointer, pal) {
   const out = ctx.createImageData(w, h);
   const d = out.data;
@@ -245,84 +245,117 @@ function drawSynapses(ctx, w, h, scrollT, pointer, pal) {
     }
   }
 
-  const cy = h * 0.50;
-  const pulseX = (0.05 + scrollT * 0.90) * w;
-
-  function signalAt(x, y) {
-    let b = Math.exp(-Math.pow((x - pulseX) / (w * 0.05), 2)) * 0.54;
-    if (pointer) {
-      const pd = Math.hypot(x - pointer.x, y - pointer.y);
-      if (pd < 20) b += (1 - pd / 20) * 0.42;
-    }
-    return b;
-  }
-
-  const units = [
-    { somaX: w * 0.12, axonEnd: w * 0.255, termX: w * 0.29, cleftEnd: w * 0.365 },
-    { somaX: w * 0.43, axonEnd: w * 0.565, termX: w * 0.60, cleftEnd: w * 0.675 },
-    { somaX: w * 0.74, axonEnd: w * 0.875, termX: w * 0.91, cleftEnd: w * 0.975 },
+  const nodes = [
+    { x: w * 0.09, y: h * 0.30 },
+    { x: w * 0.11, y: h * 0.72 },
+    { x: w * 0.29, y: h * 0.22 },
+    { x: w * 0.27, y: h * 0.56 },
+    { x: w * 0.47, y: h * 0.78 },
+    { x: w * 0.50, y: h * 0.36 },
+    { x: w * 0.69, y: h * 0.22 },
+    { x: w * 0.71, y: h * 0.68 },
+    { x: w * 0.90, y: h * 0.48 },
   ];
 
-  for (let u = 0; u < units.length; u++) {
-    const { somaX, axonEnd, termX, cleftEnd } = units[u];
+  // [fromIdx, toIdx, curveBow]
+  const edges = [
+    [0, 2, -0.10], [0, 3, 0.08],
+    [1, 3, -0.08], [1, 4, 0.10],
+    [2, 5, 0.08],  [2, 6, -0.10],
+    [3, 5, -0.06], [3, 4, 0.08],
+    [4, 5, -0.09], [4, 7, 0.08],
+    [5, 6, -0.08], [5, 7, 0.08], [5, 8, -0.04],
+    [6, 8, 0.10],
+    [7, 8, -0.10],
+  ];
 
-    // Simple receiving dendrites on the left of each soma
-    const dTips = [
-      [somaX - w * 0.052, cy - h * 0.14],
-      [somaX - w * 0.058, cy],
-      [somaX - w * 0.052, cy + h * 0.14],
-    ];
+  const pulseX = (0.04 + scrollT * 0.92) * w;
 
-    for (const [tx, ty] of dTips) {
-      drawDitheredSegment(d, w, h, somaX, cy, tx, ty, 0.85, 0.70 + signalAt(tx, ty), pal);
-      drawDisk(d, w, h, tx, ty, 0.9, 0.84, pal);
-    }
-
-    // Myelinated axon running rightward with two sheaths & Node of Ranvier
-    const axonStart = somaX + 3.2;
-    drawDitheredSegment(
-      d, w, h, axonStart, cy, axonEnd, cy, 0.75,
-      0.78 + signalAt((axonStart + axonEnd) * 0.5, cy), pal
-    );
-    const span = axonEnd - axonStart;
-    for (let s = 0; s < 2; s++) {
-      const sx = axonStart + span * (0.30 + s * 0.40);
-      const halfLen = span * 0.14;
-      const sig = signalAt(sx, cy);
-      drawDitheredSegment(d, w, h, sx - halfLen, cy, sx + halfLen, cy, 1.75, 0.50 + sig, pal);
-      if (sig > 0.28) {
-        const nodeX = sx + halfLen + 1.8;
-        drawDisk(d, w, h, nodeX, cy, 1.5, 1.0, pal);
+  let hotNode = -1;
+  if (pointer) {
+    let best = 22;
+    for (let i = 0; i < nodes.length; i++) {
+      const dist = Math.hypot(nodes[i].x - pointer.x, nodes[i].y - pointer.y);
+      if (dist < best) {
+        best = dist;
+        hotNode = i;
       }
     }
+  }
 
-    // Presynaptic axon terminal boutons on the right
-    const boutons = [
-      [termX, cy - h * 0.11],
-      [termX + 1.5, cy],
-      [termX, cy + h * 0.11],
+  function quadPt(x0, y0, cx, cy, x1, y1, t) {
+    const u = 1 - t;
+    return [
+      u * u * x0 + 2 * u * t * cx + t * t * x1,
+      u * u * y0 + 2 * u * t * cy + t * t * y1,
     ];
-    for (let b = 0; b < boutons.length; b++) {
-      const [bx, by] = boutons[b];
-      const bSig = signalAt(bx, by);
-      drawDitheredSegment(d, w, h, axonEnd, cy, bx, by, 0.8, 0.74 + bSig, pal);
-      drawDisk(d, w, h, bx, by, 1.45, 0.94, pal, true);
+  }
 
-      // Chemical neurotransmitter vesicles diffusing horizontally across the cleft
-      for (let p = 0; p < 3; p++) {
-        const seed = hash2(u * 31 + b * 11 + p, 53);
-        const drift = (scrollT * 1.4 + seed) % 1;
-        const px = bx + 2.0 + drift * (cleftEnd - bx - 2.0);
-        const py = by + (hash2(u * 17 + b * 7 + p, 97) - 0.5) * h * 0.11 * (0.4 + drift * 0.7);
-        drawDisk(d, w, h, px, py, 0.9, 0.85 + signalAt(px, py) * 0.3, pal);
-      }
+  // Draw organic curved axons with synaptic boutons and travelling action-potential sparks
+  for (let e = 0; e < edges.length; e++) {
+    const [aIdx, bIdx, bow] = edges[e];
+    const A = nodes[aIdx];
+    const B = nodes[bIdx];
+    const dx = B.x - A.x;
+    const dy = B.y - A.y;
+    const cx = (A.x + B.x) * 0.5 - dy * bow;
+    const cy = (A.y + B.y) * 0.5 + dx * bow;
+
+    const isHot = aIdx === hotNode || bIdx === hotNode;
+    const midPulse = Math.exp(-Math.pow((cx - pulseX) / (w * 0.09), 2));
+    const baseDensity = Math.min(0.96, 0.44 + midPulse * 0.32 + (isHot ? 0.36 : 0));
+    const segs = 10;
+
+    let [px, py] = quadPt(A.x, A.y, cx, cy, B.x, B.y, 0.08);
+    for (let s = 1; s <= segs; s++) {
+      const t = 0.08 + (0.82 * s) / segs;
+      const [nx, ny] = quadPt(A.x, A.y, cx, cy, B.x, B.y, t);
+      drawDitheredSegment(d, w, h, px, py, nx, ny, isHot ? 1.15 : 0.85, baseDensity, pal);
+      px = nx;
+      py = ny;
     }
 
-    // Soma and nucleus
-    const somaSig = signalAt(somaX, cy);
-    drawDisk(d, w, h, somaX, cy, 4.6, 0.24 + somaSig, pal);
-    drawDisk(d, w, h, somaX, cy, 3.2, 0.95, pal, true);
-    drawDisk(d, w, h, somaX, cy, 1.25, 1.0, pal);
+    // Small presynaptic bouton near target soma
+    drawDisk(d, w, h, px, py, 1.35, 0.88, pal);
+
+    // Travelling action-potential spark along the axon when pulseX crosses this edge
+    if (pulseX >= A.x && pulseX <= B.x && dx > 1) {
+      const t = Math.max(0.12, Math.min(0.86, (pulseX - A.x) / dx));
+      const [sx, sy] = quadPt(A.x, A.y, cx, cy, B.x, B.y, t);
+      drawDisk(d, w, h, sx, sy, 1.8, 1.0, pal);
+    }
+  }
+
+  // Draw each biological neuron: dendritic branches + pyramidal soma + nucleus
+  for (let i = 0; i < nodes.length; i++) {
+    const { x, y } = nodes[i];
+    const pulse = Math.exp(-Math.pow((x - pulseX) / (w * 0.08), 2));
+    const isHot = i === hotNode;
+    const dDensity = Math.min(0.96, 0.56 + pulse * 0.28 + (isHot ? 0.32 : 0));
+
+    // Organic dendritic arbor radiating from each soma
+    const branchCount = 5;
+    for (let b = 0; b < branchCount; b++) {
+      const angle = (b / branchCount) * Math.PI * 2 + (hash2(i * 13 + b, 31) - 0.5) * 0.55;
+      const len = 7.5 + hash2(i * 7 + b, 59) * 5.0;
+      const tx = x + Math.cos(angle) * len;
+      const ty = y + Math.sin(angle) * len;
+      drawDitheredSegment(d, w, h, x, y, tx, ty, 0.78, dDensity, pal);
+
+      // Fine secondary dendrite fork
+      const forkAngle = angle + (b % 2 === 0 ? 0.45 : -0.45);
+      const fx = tx + Math.cos(forkAngle) * 3.8;
+      const fy = ty + Math.sin(forkAngle) * 3.8;
+      drawDitheredSegment(d, w, h, tx, ty, fx, fy, 0.65, dDensity * 0.85, pal);
+    }
+
+    // Soma halo, membrane ring, and dense nucleus
+    const somaR = 3.8 + pulse * 0.65 + (isHot ? 0.7 : 0);
+    if (pulse > 0.25 || isHot) {
+      drawDisk(d, w, h, x, y, somaR + 2.0, 0.28 + pulse * 0.22, pal);
+    }
+    drawDisk(d, w, h, x, y, somaR, 0.96, pal, true);
+    drawDisk(d, w, h, x, y, 1.55, 1.0, pal);
   }
 
   ctx.putImageData(out, 0, 0);
