@@ -557,16 +557,15 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
 
 .contact-email {
   font-family: var(--font-mono);
-  font-size: 1.0625rem;
-  font-weight: 500;
+  font-size: 0.8125rem;
+  font-weight: 400;
   text-decoration: none;
-  border-bottom: 1px solid var(--border-strong);
-  padding-bottom: 0.15rem;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.1rem;
 }
 
 .contact-email:hover {
-  background: var(--fg);
-  color: var(--bg);
+  border-bottom-color: var(--fg);
 }
 
 .contact-links {
