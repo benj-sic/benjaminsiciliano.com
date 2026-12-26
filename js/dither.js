@@ -718,7 +718,7 @@ export function initDepthRail() {
 
   function setActive(id) {
     for (const a of links) {
-      if (a.getAttribute('href') === `#${id}`) {
+      if (id && a.getAttribute('href') === `#${id}`) {
         a.setAttribute('aria-current', 'true');
       } else {
         a.removeAttribute('aria-current');
@@ -726,17 +726,30 @@ export function initDepthRail() {
     }
   }
 
-  const io = new IntersectionObserver(
-    (entries) => {
-      const visible = entries
-        .filter((e) => e.isIntersecting)
-        .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
-      if (visible[0]) {
-        setActive(visible[0].target.id);
-      }
-    },
-    { rootMargin: '-25% 0px -55% 0px', threshold: [0, 0.25, 0.5, 0.75] }
-  );
+  function syncActive() {
+    const doc = document.documentElement;
+    if (window.scrollY + window.innerHeight >= doc.scrollHeight - 32) {
+      setActive(sections[sections.length - 1].id);
+      return;
+    }
 
-  for (const sec of sections) io.observe(sec);
+    const cutoff = window.innerHeight * 0.35;
+    let current = null;
+    for (const sec of sections) {
+      if (sec.getBoundingClientRect().top <= cutoff) {
+        current = sec.id;
+      }
+    }
+    setActive(current);
+  }
+
+  syncActive();
+  window.addEventListener('scroll', syncActive, { passive: true });
+  window.addEventListener('resize', syncActive, { passive: true });
+  window.addEventListener('hashchange', () => {
+    const targetId = window.location.hash.slice(1);
+    if (sections.some((s) => s.id === targetId)) {
+      setActive(targetId);
+    }
+  });
 }
