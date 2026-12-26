@@ -587,6 +587,8 @@ function drawMLNetwork(ctx, w, h, scrollT, pointer, pal) {
   for (let l = 0; l < layers.length - 1; l++) {
     const A = layers[l];
     const B = layers[l + 1];
+    const midX = (A.x + B.x) * 0.5 * w;
+    const edgePulse = Math.exp(-Math.pow((midX - waveX) / (w * 0.10), 2));
     for (let i = 0; i < A.ys.length; i++) {
       for (let j = 0; j < B.ys.length; j++) {
         const x0 = A.x * w;
@@ -597,8 +599,9 @@ function drawMLNetwork(ctx, w, h, scrollT, pointer, pal) {
         const wRand = hash2(i + l * 17, j + 11);
         const strong = wRand > 0.58;
         const weight = strong ? 0.72 + (wRand - 0.58) * 0.5 : 0.36 + wRand * 0.42;
-        const width = isHot ? 1.25 : strong ? 1.05 : 0.85;
-        const density = Math.min(0.98, weight + (isHot ? 0.35 : 0));
+        const baseWidth = strong ? 1.05 : 0.85;
+        const width = isHot ? 1.25 : baseWidth + edgePulse * 0.3;
+        const density = Math.min(0.98, weight + edgePulse * 0.36 + (isHot ? 0.35 : 0));
         drawDitheredSegment(d, w, h, x0, y0, x1, y1, width, density, pal);
       }
     }
