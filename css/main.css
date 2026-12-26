@@ -291,8 +291,7 @@ html[data-theme="dark"] .theme-toggle .icon-sun {
   position: relative;
   width: 168px;
   aspect-ratio: 1 / 1;
-  border: 1px solid var(--border);
-  background: var(--bg-subtle);
+  background: var(--bg);
   overflow: hidden;
   flex-shrink: 0;
 }
