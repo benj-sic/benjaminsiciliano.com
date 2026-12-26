@@ -111,7 +111,7 @@ function drawDisk(d, w, h, cx, cy, radius, density, pal, hollow = false) {
   }
 }
 
-// Pixel-crisp ordered-dither portrait: 112x112 (4-level) base with small persistent 224x224 hover brush.
+// Pixel-crisp ordered-dither portrait: 112x112 (4-level) base with small live 224x224 hover lens.
 export function initPortrait() {
   const img = document.getElementById('portrait-img');
   const canvas = document.getElementById('portrait-canvas');
@@ -125,7 +125,7 @@ export function initPortrait() {
 
   let coarseLuma = null;
   let fineLuma = null;
-  const revealMask = new Uint8Array(FINE * FINE);
+  let pointer = null;
 
   function sampleLuma(grid) {
     const off = document.createElement('canvas');
@@ -149,28 +149,6 @@ export function initPortrait() {
     return map;
   }
 
-  function paintReveal(px, py) {
-    const R_INNER = 11;
-    const R_OUTER = 19;
-    const minX = Math.max(0, Math.floor(px - R_OUTER));
-    const maxX = Math.min(FINE - 1, Math.ceil(px + R_OUTER));
-    const minY = Math.max(0, Math.floor(py - R_OUTER));
-    const maxY = Math.min(FINE - 1, Math.ceil(py + R_OUTER));
-    for (let y = minY; y <= maxY; y++) {
-      for (let x = minX; x <= maxX; x++) {
-        const dist = Math.hypot(x - px, y - py);
-        if (dist <= R_INNER) {
-          revealMask[y * FINE + x] = 1;
-        } else if (dist < R_OUTER) {
-          const blend = 1 - (dist - R_INNER) / (R_OUTER - R_INNER);
-          if (blend > bayer(x, y)) {
-            revealMask[y * FINE + x] = 1;
-          }
-        }
-      }
-    }
-  }
-
   function render() {
     if (!coarseLuma || !fineLuma) return;
     const pal = readPalette();
@@ -183,12 +161,27 @@ export function initPortrait() {
       lerpRgb(pal.bg, pal.ink, t)
     );
 
+    const activePointer = pointer && !prefersReducedMotion() ? pointer : null;
+    const R_INNER = 11;
+    const R_OUTER = 19;
+
     for (let y = 0; y < FINE; y++) {
       const cy = y >> 1;
       for (let x = 0; x < FINE; x++) {
+        let useFine = false;
+        if (activePointer) {
+          const dist = Math.hypot(x - activePointer.x, y - activePointer.y);
+          if (dist <= R_INNER) {
+            useFine = true;
+          } else if (dist < R_OUTER) {
+            const blend = 1 - (dist - R_INNER) / (R_OUTER - R_INNER);
+            useFine = blend > bayer(x, y);
+          }
+        }
+
         const flat = y * FINE + x;
         const idx = flat * 4;
-        if (revealMask[flat]) {
+        if (useFine) {
           const luma = fineLuma[flat];
           const density = isDark ? luma : 1 - luma;
           const scaled = density * 7;
@@ -223,11 +216,16 @@ export function initPortrait() {
   }
 
   canvas.addEventListener('pointermove', (e) => {
-    if (prefersReducedMotion()) return;
     const rect = canvas.getBoundingClientRect();
-    const px = ((e.clientX - rect.left) / rect.width) * FINE;
-    const py = ((e.clientY - rect.top) / rect.height) * FINE;
-    paintReveal(px, py);
+    pointer = {
+      x: ((e.clientX - rect.left) / rect.width) * FINE,
+      y: ((e.clientY - rect.top) / rect.height) * FINE,
+    };
+    render();
+  });
+
+  canvas.addEventListener('pointerleave', () => {
+    pointer = null;
     render();
   });
 
@@ -454,50 +452,7 @@ function drawBilayer(ctx, w, h, scrollT, pointer, pal) {
   ctx.putImageData(out, 0, 0);
 }
 
-// 3x5 pixel bitmaps for Watson-Crick nucleotides revealed on DNA hover.
-const BASE_GLYPHS = {
-  A: [0b010, 0b101, 0b111, 0b101, 0b101],
-  T: [0b111, 0b010, 0b010, 0b010, 0b010],
-  C: [0b011, 0b100, 0b100, 0b100, 0b011],
-  G: [0b011, 0b100, 0b101, 0b101, 0b011],
-};
-const BASE_PAIRS = [
-  ['A', 'T'],
-  ['T', 'A'],
-  ['C', 'G'],
-  ['G', 'C'],
-];
-
-function drawBaseGlyph(d, w, h, ch, cx, cy, pal) {
-  const rows = BASE_GLYPHS[ch];
-  if (!rows) return;
-  const x0 = Math.round(cx) - 1;
-  const y0 = Math.round(cy) - 2;
-  // Clear 1px background halo for crisp readability over the strands.
-  for (let dy = -1; dy <= 5; dy++) {
-    for (let dx = -1; dx <= 3; dx++) {
-      const px = x0 + dx;
-      const py = y0 + dy;
-      if (px >= 0 && px < w && py >= 0 && py < h) {
-        setPixel(d, (py * w + px) * 4, pal.bg);
-      }
-    }
-  }
-  for (let r = 0; r < 5; r++) {
-    const bits = rows[r];
-    for (let c = 0; c < 3; c++) {
-      if ((bits >> (2 - c)) & 1) {
-        const px = x0 + c;
-        const py = y0 + r;
-        if (px >= 0 && px < w && py >= 0 && py < h) {
-          setPixel(d, (py * w + px) * 4, pal.ink);
-        }
-      }
-    }
-  }
-}
-
-// Band 3 (Bio): DNA double helix in ordered Bayer pixels; hover reveals complementary A/T/C/G base pairs.
+// Band 3 (Bio): DNA double helix in ordered Bayer pixels.
 function drawDNA(ctx, w, h, scrollT, pointer, pal) {
   const out = ctx.createImageData(w, h);
   const d = out.data;
@@ -529,34 +484,17 @@ function drawDNA(ctx, w, h, scrollT, pointer, pal) {
       const distCenter = Math.abs(y - cy) / cy;
       density = Math.max(density, (1 - distCenter) * 0.08);
 
+      if (pointer) {
+        const dx = Math.abs(x - pointer.x);
+        if (dx < 5) {
+          density = Math.min(1, density + (1 - dx / 5) * 0.35);
+        }
+      }
+
       const idx = (y * w + x) * 4;
       setPixel(d, idx, density > bayer(x, y) ? pal.ink : pal.bg);
     }
   }
-
-  // Reveal complementary base pairs (A-T, C-G) around the pointer.
-  if (pointer && !prefersReducedMotion()) {
-    const startX = Math.max(6, Math.floor((pointer.x - 28) / 12) * 12);
-    const endX = Math.min(w - 6, Math.ceil((pointer.x + 28) / 12) * 12);
-    for (let x = startX; x <= endX; x += 12) {
-      if (Math.abs(x - pointer.x) > 28) continue;
-      const theta = (x / w) * Math.PI * 6.5 + shift;
-      const y1 = cy + Math.sin(theta) * amp;
-      const y2 = cy - Math.sin(theta) * amp;
-      if (Math.abs(y1 - y2) < 15) continue;
-
-      const pairIdx = Math.floor(hash2(Math.floor(x / 6), 23) * 4);
-      const [b1, b2] = BASE_PAIRS[pairIdx];
-      const topY = Math.min(y1, y2);
-      const botY = Math.max(y1, y2);
-      const topBase = y1 <= y2 ? b1 : b2;
-      const botBase = y1 <= y2 ? b2 : b1;
-
-      drawBaseGlyph(d, w, h, topBase, x, Math.max(4, topY - 4), pal);
-      drawBaseGlyph(d, w, h, botBase, x, Math.min(h - 5, botY + 4), pal);
-    }
-  }
-
   ctx.putImageData(out, 0, 0);
 }
 
