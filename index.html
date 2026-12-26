@@ -11,7 +11,7 @@
     <meta property="og:title" content="Benjamin Siciliano, PhD" />
     <meta
       property="og:description"
-      content="Member of Technical Staff at FutureHouse. Work, research, and engineering."
+      content="Member of Technical Staff at FutureHouse. Work, education, research, and engineering."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://benjaminsiciliano.com/" />
@@ -34,8 +34,8 @@
         document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
       })();
     </script>
-    <link rel="stylesheet" href="css/tokens.css?v=4" />
-    <link rel="stylesheet" href="css/main.css?v=4" />
+    <link rel="stylesheet" href="css/tokens.css?v=5" />
+    <link rel="stylesheet" href="css/main.css?v=5" />
   </head>
   <body>
     <a class="skip-link" href="#top">Skip to content</a>
@@ -49,6 +49,7 @@
         <div class="topbar-controls">
           <nav class="nav-links" aria-label="Primary">
             <a href="#work">Work</a>
+            <a href="#education">Education</a>
             <a href="#research">Research</a>
             <a href="#engineering">Engineering</a>
             <a href="#contact">Contact</a>
@@ -116,6 +117,7 @@
 
     <aside class="depth-rail" aria-label="Sections">
       <a href="#work"><span class="depth-pip"></span>Work</a>
+      <a href="#education"><span class="depth-pip"></span>Education</a>
       <a href="#research"><span class="depth-pip"></span>Research</a>
       <a href="#engineering"><span class="depth-pip"></span>Engineering</a>
       <a href="#contact"><span class="depth-pip"></span>Contact</a>
@@ -177,9 +179,9 @@
         </div>
       </section>
 
-      <!-- Biological neuron <-> Artificial neuron -->
+      <!-- Bio: Biological Neuron -->
       <div class="dither-band" aria-hidden="true">
-        <canvas class="dither-canvas dither-canvas--tall" data-band="neurons"></canvas>
+        <canvas class="dither-canvas" data-band="bio-neuron"></canvas>
       </div>
 
       <section id="work" class="layer">
@@ -245,35 +247,41 @@
             </div>
           </li>
         </ol>
-
-        <div class="sub-block">
-          <h3 class="sub-heading">Education</h3>
-          <ol class="timeline timeline--compact">
-            <li class="timeline-item">
-              <span class="timeline-date">2020 – 2025</span>
-              <div>
-                <div class="timeline-header">
-                  <span class="timeline-org">Emory University</span>
-                  <span class="timeline-role">PhD, Molecular &amp; Systems Pharmacology</span>
-                </div>
-              </div>
-            </li>
-            <li class="timeline-item">
-              <span class="timeline-date">2016 – 2020</span>
-              <div>
-                <div class="timeline-header">
-                  <span class="timeline-org">Bucknell University</span>
-                  <span class="timeline-role">BS, Biology</span>
-                </div>
-              </div>
-            </li>
-          </ol>
-        </div>
       </section>
 
-      <!-- Bio: DNA double helix -->
+      <!-- ML: Artificial Neural Network -->
       <div class="dither-band" aria-hidden="true">
-        <canvas class="dither-canvas" data-band="sequences"></canvas>
+        <canvas class="dither-canvas" data-band="ml-network"></canvas>
+      </div>
+
+      <section id="education" class="layer">
+        <h2 class="section-heading">Education</h2>
+
+        <ol class="timeline">
+          <li class="timeline-item">
+            <span class="timeline-date">2020 – 2025</span>
+            <div>
+              <div class="timeline-header">
+                <h3 class="timeline-org">Emory University</h3>
+                <span class="timeline-role">PhD, Molecular &amp; Systems Pharmacology</span>
+              </div>
+            </div>
+          </li>
+          <li class="timeline-item">
+            <span class="timeline-date">2016 – 2020</span>
+            <div>
+              <div class="timeline-header">
+                <h3 class="timeline-org">Bucknell University</h3>
+                <span class="timeline-role">BS, Biology</span>
+              </div>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <!-- Bio: DNA Double Helix -->
+      <div class="dither-band" aria-hidden="true">
+        <canvas class="dither-canvas" data-band="dna"></canvas>
       </div>
 
       <section id="research" class="layer">
@@ -425,17 +433,17 @@
         </p>
       </section>
 
-      <!-- ML: Quantized weight matrix -->
+      <!-- ML: Quantized Weight Matrix -->
       <div class="dither-band" aria-hidden="true">
-        <canvas class="dither-canvas dither-canvas--tall" data-band="weights"></canvas>
+        <canvas class="dither-canvas" data-band="weights"></canvas>
       </div>
 
       <section id="engineering" class="layer">
         <h2 class="section-heading">Engineering</h2>
 
         <p class="interests-lead">
-          At FutureHouse, I build open-source scientific AI infrastructure, sequencing and data
-          pipelines, and evaluation tooling. Selected standalone repositories:
+          Open-source scientific AI infrastructure, sequencing and omics pipelines, and evaluation
+          tooling. Selected public repositories:
         </p>
 
         <ul class="repo-list">
@@ -511,9 +519,9 @@
         </p>
       </section>
 
-      <!-- Bio / Basal: Atomic orbitals dissolving to ground -->
+      <!-- Bio: Atom -->
       <div class="dither-band" aria-hidden="true">
-        <canvas class="dither-canvas dither-canvas--basal" data-band="basal"></canvas>
+        <canvas class="dither-canvas" data-band="atom"></canvas>
       </div>
 
       <footer id="contact" class="layer layer-footer">
@@ -553,6 +561,6 @@
       </footer>
     </main>
 
-    <script type="module" src="js/main.js?v=4"></script>
+    <script type="module" src="js/main.js?v=5"></script>
   </body>
 </html>

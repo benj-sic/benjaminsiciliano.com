@@ -86,14 +86,14 @@ def main() -> int:
         if not target.exists():
             errors.append(f"Broken local {key}: {ref}")
 
-    required_ids = {"top", "work", "research", "engineering", "contact", "theme-toggle"}
+    required_ids = {"top", "work", "education", "research", "engineering", "contact", "theme-toggle"}
     missing_ids = required_ids - set(parser.ids)
     if missing_ids:
         errors.append(f"Missing required element IDs: {sorted(missing_ids)}")
 
     dither_js = (ROOT / "js" / "dither.js").read_text(encoding="utf-8")
     for band in parser.bands:
-        if not re.search(rf"\b{re.escape(band)}\s*:", dither_js):
+        if not re.search(rf"(?:['\"]){re.escape(band)}(?:['\"])\s*:|\b{re.escape(band)}\s*:", dither_js):
             errors.append(f"data-band='{band}' has no renderer registered in js/dither.js")
 
     forbidden = [
