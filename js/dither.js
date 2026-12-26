@@ -232,28 +232,8 @@ export function initPortrait() {
   window.addEventListener('themechange', render);
 }
 
-function drawArrowChevron(d, w, h, cx, cy, dir, pal) {
-  // 3x5 crisp pixel chevron pointing right (dir=+1) or left (dir=-1).
-  const x = Math.round(cx);
-  const y = Math.round(cy);
-  const pts = [
-    [-dir, -2],
-    [0, -1],
-    [dir, 0],
-    [0, 1],
-    [-dir, 2],
-  ];
-  for (const [dx, dy] of pts) {
-    const px = x + dx;
-    const py = y + dy;
-    if (px >= 0 && px < w && py >= 0 && py < h) {
-      setPixel(d, (py * w + px) * 4, pal.ink);
-    }
-  }
-}
-
-// Band 1: Small molecules (dopamine, serotonin/indole, purine scaffold) in crisp skeletal pixels.
-function drawMolecules(ctx, w, h, scrollT, pointer, pal) {
+// Band 1: Human biological neural network (interconnected neurons, dendrites, axons, and synapses).
+function drawBioNet(ctx, w, h, scrollT, pointer, pal) {
   const out = ctx.createImageData(w, h);
   const d = out.data;
 
@@ -265,95 +245,124 @@ function drawMolecules(ctx, w, h, scrollT, pointer, pal) {
     }
   }
 
-  function drawScaffold(cx, cy, scale, angle, atoms, bonds) {
-    const cos = Math.cos(angle);
-    const sin = Math.sin(angle);
-    const pts = atoms.map(([ax, ay, hetero]) => ({
-      x: cx + (ax * cos - ay * sin) * scale,
-      y: cy + (ax * sin + ay * cos) * scale,
-      hetero: Boolean(hetero),
-    }));
+  const neurons = [
+    { x: 0.14, y: 0.32, r: 4.2 },
+    { x: 0.17, y: 0.70, r: 4.0 },
+    { x: 0.36, y: 0.50, r: 4.8 },
+    { x: 0.53, y: 0.25, r: 4.1 },
+    { x: 0.56, y: 0.74, r: 4.3 },
+    { x: 0.74, y: 0.46, r: 4.7 },
+    { x: 0.87, y: 0.66, r: 3.9 },
+  ];
 
-    for (const [i, j, order] of bonds) {
-      const p0 = pts[i];
-      const p1 = pts[j];
-      const midX = (p0.x + p1.x) * 0.5;
-      const midY = (p0.y + p1.y) * 0.5;
-      let boost = 0;
-      if (pointer) {
-        const pd = Math.hypot(midX - pointer.x, midY - pointer.y);
-        if (pd < 24) boost = (1 - pd / 24) * 0.35;
-      }
-      if (order === 2) {
-        const dx = p1.x - p0.x;
-        const dy = p1.y - p0.y;
-        const len = Math.max(1, Math.hypot(dx, dy));
-        const nx = (-dy / len) * 1.3;
-        const ny = (dx / len) * 1.3;
-        drawDitheredSegment(d, w, h, p0.x + nx, p0.y + ny, p1.x + nx, p1.y + ny, 0.9, 0.84 + boost, pal);
-        drawDitheredSegment(d, w, h, p0.x - nx, p0.y - ny, p1.x - nx, p1.y - ny, 0.9, 0.68 + boost, pal);
-      } else {
-        drawDitheredSegment(d, w, h, p0.x, p0.y, p1.x, p1.y, 1.05, 0.82 + boost, pal);
-      }
-    }
+  // Directed axonal projections [fromIdx, toIdx]
+  const synapses = [
+    [0, 2], [0, 3],
+    [1, 2], [1, 4],
+    [2, 3], [2, 4], [2, 5],
+    [3, 5],
+    [4, 5], [4, 6],
+    [5, 6],
+  ];
 
-    for (const p of pts) {
-      let r = p.hetero ? 2.4 : 1.45;
-      if (pointer && Math.hypot(p.x - pointer.x, p.y - pointer.y) < 18) {
-        r += 0.7;
+  const waveX = (0.10 + scrollT * 0.80) * w;
+
+  let hotIdx = -1;
+  if (pointer) {
+    let best = 24;
+    for (let i = 0; i < neurons.length; i++) {
+      const dist = Math.hypot(neurons[i].x * w - pointer.x, neurons[i].y * h - pointer.y);
+      if (dist < best) {
+        best = dist;
+        hotIdx = i;
       }
-      drawDisk(d, w, h, p.x, p.y, r, 0.95, pal, p.hetero);
     }
   }
 
-  const s = h * 0.145;
-  const rot = (scrollT - 0.5) * 0.26;
-  const bob = Math.sin(scrollT * Math.PI * 2) * 2.2;
+  // Draw branching dendrites around each soma
+  for (let i = 0; i < neurons.length; i++) {
+    const nx = neurons[i].x * w;
+    const ny = neurons[i].y * h;
+    const hot = i === hotIdx ? 0.3 : 0;
+    for (let k = 0; k < 5; k++) {
+      const a = (k / 5) * Math.PI * 2 + hash2(i, k * 7) * 0.9;
+      const len = 8 + hash2(i * 11, k) * 6;
+      const mx = nx + Math.cos(a) * len;
+      const my = ny + Math.sin(a) * len;
+      drawDitheredSegment(d, w, h, nx, ny, mx, my, 0.9, 0.54 + hot, pal);
+      // Secondary fine dendritic fork
+      for (const fork of [-0.45, 0.45]) {
+        const fx = mx + Math.cos(a + fork) * (len * 0.55);
+        const fy = my + Math.sin(a + fork) * (len * 0.55);
+        drawDitheredSegment(d, w, h, mx, my, fx, fy, 0.7, 0.36 + hot, pal);
+      }
+    }
+  }
 
-  // 1. Dopamine (catechol ring + ethylamine tail)
-  const dopaAtoms = [
-    [-1.0, -0.58], [0.0, -1.15], [1.0, -0.58], [1.0, 0.58], [0.0, 1.15], [-1.0, 0.58],
-    [-1.95, -1.12, true], [-1.95, 1.12, true], // two -OH groups
-    [2.0, -0.05], [2.95, -0.62], [3.85, -0.08, true], // ethylamine -NH2
-  ];
-  const dopaBonds = [
-    [0, 1, 2], [1, 2, 1], [2, 3, 2], [3, 4, 1], [4, 5, 2], [5, 0, 1],
-    [0, 6, 1], [5, 7, 1], [2, 8, 1], [8, 9, 1], [9, 10, 1],
-  ];
-  drawScaffold(w * 0.18, h * 0.50 + bob, s, rot, dopaAtoms, dopaBonds);
+  // Draw slightly curved axonal pathways and synaptic boutons
+  for (let s = 0; s < synapses.length; s++) {
+    const [a, b] = synapses[s];
+    const x0 = neurons[a].x * w;
+    const y0 = neurons[a].y * h;
+    const x1 = neurons[b].x * w;
+    const y1 = neurons[b].y * h;
+    const dx = x1 - x0;
+    const dy = y1 - y0;
+    const dist = Math.max(1, Math.hypot(dx, dy));
+    const bow = ((s % 2 === 0 ? 1 : -1) * 5.5) / dist;
+    const cx = (x0 + x1) * 0.5 - dy * bow;
+    const cy = (y0 + y1) * 0.5 + dx * bow;
 
-  // 2. Serotonin (indole 6+5 fused bicyclic ring + 5-OH + ethylamine tail)
-  const seroAtoms = [
-    [-1.4, -0.58], [-0.4, -1.15], [0.6, -0.58], [0.6, 0.58], [-0.4, 1.15], [-1.4, 0.58],
-    [1.68, -0.92], [2.32, 0.0], [1.68, 0.92, true], // pyrrole ring with NH
-    [-2.35, -1.10, true], // 5-OH
-    [2.15, -1.85], [3.15, -1.65], [3.85, -0.90, true], // ethylamine side chain
-  ];
-  const seroBonds = [
-    [0, 1, 2], [1, 2, 1], [2, 3, 2], [3, 4, 1], [4, 5, 2], [5, 0, 1],
-    [2, 6, 1], [6, 7, 2], [7, 8, 1], [8, 3, 1],
-    [0, 9, 1], [6, 10, 1], [10, 11, 1], [11, 12, 1],
-  ];
-  drawScaffold(w * 0.50, h * 0.52 - bob, s * 0.96, -rot * 0.85, seroAtoms, seroBonds);
+    const midX = (x0 + x1) * 0.5;
+    const pulse = Math.exp(-Math.pow((midX - waveX) / (w * 0.09), 2)) * 0.42;
+    const isHot = a === hotIdx || b === hotIdx;
+    const density = Math.min(0.98, 0.46 + pulse + (isHot ? 0.38 : 0));
 
-  // 3. Purine / xanthine-like fused heterocycle with carbonyls
-  const purAtoms = [
-    [-1.1, -0.62, true], [0.0, -1.18], [1.05, -0.58], [1.05, 0.58], [0.0, 1.18, true], [-1.1, 0.62],
-    [2.12, -0.90, true], [2.75, 0.0], [2.12, 0.90, true],
-    [0.0, -2.18, true], [-2.05, 1.15, true], // two =O carbonyls
-  ];
-  const purBonds = [
-    [0, 1, 1], [1, 2, 1], [2, 3, 2], [3, 4, 1], [4, 5, 1], [5, 0, 1],
-    [2, 6, 1], [6, 7, 2], [7, 8, 1], [8, 3, 1],
-    [1, 9, 2], [5, 10, 2],
-  ];
-  drawScaffold(w * 0.81, h * 0.52 + bob * 0.8, s * 0.95, rot * 0.7, purAtoms, purBonds);
+    // Quadratic bezier polyline for organic axonal curvature
+    const segs = 10;
+    let px = x0;
+    let py = y0;
+    for (let tStep = 1; tStep <= segs; tStep++) {
+      const t = tStep / segs;
+      const inv = 1 - t;
+      const qx = inv * inv * x0 + 2 * inv * t * cx + t * t * x1;
+      const qy = inv * inv * y0 + 2 * inv * t * cy + t * t * y1;
+      drawDitheredSegment(d, w, h, px, py, qx, qy, isHot ? 1.15 : 0.9, density, pal);
+      px = qx;
+      py = qy;
+    }
+
+    // Synaptic bouton right before target soma
+    const bt = 0.84;
+    const binv = 1 - bt;
+    const bx = binv * binv * x0 + 2 * binv * bt * cx + bt * bt * x1;
+    const by = binv * binv * y0 + 2 * binv * bt * cy + bt * bt * y1;
+    drawDisk(d, w, h, bx, by, 1.8, 0.9, pal);
+
+    // Traveling action-potential spark along active axon
+    const pt = (scrollT * 1.3 + s * 0.19) % 1;
+    const pinv = 1 - pt;
+    const sx = pinv * pinv * x0 + 2 * pinv * pt * cx + pt * pt * x1;
+    const sy = pinv * pinv * y0 + 2 * pinv * pt * cy + pt * pt * y1;
+    drawDisk(d, w, h, sx, sy, 1.5, 0.98, pal);
+  }
+
+  // Draw somas and nuclei on top
+  for (let i = 0; i < neurons.length; i++) {
+    const nx = neurons[i].x * w;
+    const ny = neurons[i].y * h;
+    const pulse = Math.exp(-Math.pow((nx - waveX) / (w * 0.08), 2)) * 0.35;
+    const isHot = i === hotIdx;
+    drawDisk(d, w, h, nx, ny, neurons[i].r + 2.2, 0.24 + pulse + (isHot ? 0.3 : 0), pal);
+    drawDisk(d, w, h, nx, ny, neurons[i].r, 0.96, pal, true);
+    drawDisk(d, w, h, nx, ny, 1.7, 1.0, pal);
+  }
 
   ctx.putImageData(out, 0, 0);
 }
 
-// Band 2: Transmembrane receptors embedded in a phospholipid bilayer with ligand docking.
-function drawBilayer(ctx, w, h, scrollT, pointer, pal) {
+// Band 2: Small molecules binding to transmembrane receptors in a phospholipid bilayer.
+function drawReceptorBinding(ctx, w, h, scrollT, pointer, pal) {
   const out = ctx.createImageData(w, h);
   const d = out.data;
 
@@ -365,9 +374,9 @@ function drawBilayer(ctx, w, h, scrollT, pointer, pal) {
     }
   }
 
-  const topHeadY = h * 0.34;
-  const botHeadY = h * 0.66;
-  const midY = h * 0.50;
+  const topHeadY = h * 0.45;
+  const botHeadY = h * 0.77;
+  const midY = (topHeadY + botHeadY) * 0.5;
   const receptors = [
     { x: w * 0.30, halfW: 15, kind: 'gpcr' },
     { x: w * 0.70, halfW: 13, kind: 'channel' },
@@ -377,74 +386,124 @@ function drawBilayer(ctx, w, h, scrollT, pointer, pal) {
     return receptors.some((r) => Math.abs(x - r.x) < r.halfW);
   }
 
+  // Helper to draw a crisp small-molecule ligand (aromatic ring + side chain)
+  function drawLigand(cx, cy, scale, angle, atoms, bonds) {
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const pts = atoms.map(([ax, ay, hetero]) => ({
+      x: cx + (ax * cos - ay * sin) * scale,
+      y: cy + (ax * sin + ay * cos) * scale,
+      hetero: Boolean(hetero),
+    }));
+    for (const [i, j, order] of bonds) {
+      const p0 = pts[i];
+      const p1 = pts[j];
+      if (order === 2) {
+        const dx = p1.x - p0.x;
+        const dy = p1.y - p0.y;
+        const len = Math.max(1, Math.hypot(dx, dy));
+        const nx = (-dy / len) * 1.0;
+        const ny = (dx / len) * 1.0;
+        drawDitheredSegment(d, w, h, p0.x + nx, p0.y + ny, p1.x + nx, p1.y + ny, 0.8, 0.9, pal);
+        drawDitheredSegment(d, w, h, p0.x - nx, p0.y - ny, p1.x - nx, p1.y - ny, 0.8, 0.72, pal);
+      } else {
+        drawDitheredSegment(d, w, h, p0.x, p0.y, p1.x, p1.y, 0.9, 0.88, pal);
+      }
+    }
+    for (const p of pts) {
+      drawDisk(d, w, h, p.x, p.y, p.hetero ? 1.8 : 1.15, 0.96, pal, p.hetero);
+    }
+  }
+
   // Phospholipid bilayer: hydrophilic headgroups + wavy dual hydrophobic tails
   const lipidStep = 6.5;
   for (let x = 8; x < w - 8; x += lipidStep) {
     if (inReceptor(x)) continue;
-    const ripple = Math.sin(x * 0.06 + scrollT * Math.PI * 2) * 1.1;
+    const ripple = Math.sin(x * 0.06 + scrollT * Math.PI * 2) * 1.0;
     const yTop = topHeadY + ripple;
     const yBot = botHeadY + ripple;
 
-    // Outer leaflet head + two tails pointing down
-    drawDisk(d, w, h, x, yTop, 2.2, 0.92, pal, true);
-    drawDitheredSegment(d, w, h, x - 0.9, yTop + 2.2, x - 1.3, midY - 1.5, 0.8, 0.52, pal);
-    drawDitheredSegment(d, w, h, x + 0.9, yTop + 2.2, x + 1.3, midY - 1.5, 0.8, 0.52, pal);
+    drawDisk(d, w, h, x, yTop, 2.1, 0.9, pal, true);
+    drawDitheredSegment(d, w, h, x - 0.9, yTop + 2.1, x - 1.3, midY - 1.4, 0.75, 0.5, pal);
+    drawDitheredSegment(d, w, h, x + 0.9, yTop + 2.1, x + 1.3, midY - 1.4, 0.75, 0.5, pal);
 
-    // Inner leaflet head + two tails pointing up
-    drawDisk(d, w, h, x, yBot, 2.2, 0.92, pal, true);
-    drawDitheredSegment(d, w, h, x - 0.9, yBot - 2.2, x - 1.3, midY + 1.5, 0.8, 0.52, pal);
-    drawDitheredSegment(d, w, h, x + 0.9, yBot - 2.2, x + 1.3, midY + 1.5, 0.8, 0.52, pal);
+    drawDisk(d, w, h, x, yBot, 2.1, 0.9, pal, true);
+    drawDitheredSegment(d, w, h, x - 0.9, yBot - 2.1, x - 1.3, midY + 1.4, 0.75, 0.5, pal);
+    drawDitheredSegment(d, w, h, x + 0.9, yBot - 2.1, x + 1.3, midY + 1.4, 0.75, 0.5, pal);
   }
 
-  // Embedded transmembrane receptors + docking ligands
+  // Small-molecule ligands in the extracellular space, docking into receptors on scroll
+  const s = h * 0.082;
+  const dockPhase = Math.sin(scrollT * Math.PI);
+  const rot = (scrollT - 0.5) * 0.28;
+
+  // Dopamine-like catecholamine docking into left 7-TM GPCR binding pocket
+  const dopaAtoms = [
+    [-1.0, -0.58], [0.0, -1.15], [1.0, -0.58], [1.0, 0.58], [0.0, 1.15], [-1.0, 0.58],
+    [-1.85, -1.05, true], [-1.85, 1.05, true],
+    [1.95, 0.0], [2.75, -0.5, true],
+  ];
+  const dopaBonds = [
+    [0, 1, 2], [1, 2, 1], [2, 3, 2], [3, 4, 1], [4, 5, 2], [5, 0, 1],
+    [0, 6, 1], [5, 7, 1], [2, 8, 1], [8, 9, 1],
+  ];
+  drawLigand(w * 0.30, h * (0.17 + dockPhase * 0.14), s, rot, dopaAtoms, dopaBonds);
+
+  // Free indole/serotonin-like molecule diffusing in extracellular space at center
+  const indAtoms = [
+    [-1.2, -0.55], [-0.25, -1.1], [0.7, -0.55], [0.7, 0.55], [-0.25, 1.1], [-1.2, 0.55],
+    [1.7, -0.85], [2.3, 0.0], [1.7, 0.85, true],
+    [-2.05, -1.0, true],
+  ];
+  const indBonds = [
+    [0, 1, 2], [1, 2, 1], [2, 3, 2], [3, 4, 1], [4, 5, 2], [5, 0, 1],
+    [2, 6, 1], [6, 7, 2], [7, 8, 1], [8, 3, 1], [0, 9, 1],
+  ];
+  drawLigand(w * 0.50, h * (0.19 - dockPhase * 0.04), s * 0.95, -rot * 0.9, indAtoms, indBonds);
+
+  // Small ring ligand binding to right gated ion channel
+  const ringAtoms = [
+    [-0.95, -0.55], [0.0, -1.1], [0.95, -0.55], [0.95, 0.55], [0.0, 1.1, true], [-0.95, 0.55],
+    [0.0, -2.0, true], [1.85, 0.95, true],
+  ];
+  const ringBonds = [
+    [0, 1, 2], [1, 2, 1], [2, 3, 2], [3, 4, 1], [4, 5, 1], [5, 0, 1],
+    [1, 6, 2], [3, 7, 1],
+  ];
+  drawLigand(w * 0.70, h * (0.18 + dockPhase * 0.13), s * 0.92, rot * 0.6, ringAtoms, ringBonds);
+
+  // Embedded transmembrane receptors + intracellular signaling
   for (let idx = 0; idx < receptors.length; idx++) {
     const rec = receptors[idx];
     const active =
       pointer && Math.hypot(pointer.x - rec.x, pointer.y - midY) < 28 ? 0.3 : 0;
 
     if (rec.kind === 'gpcr') {
-      // 7-transmembrane helical bundle with extracellular & intracellular loops
       const helices = [-11, -7.2, -3.6, 0, 3.6, 7.2, 11];
       for (let i = 0; i < helices.length; i++) {
         const hx = rec.x + helices[i];
-        drawDitheredSegment(
-          d,
-          w,
-          h,
-          hx,
-          topHeadY - 4,
-          hx,
-          botHeadY + 4,
-          1.45,
-          0.78 + active,
-          pal
-        );
+        drawDitheredSegment(d, w, h, hx, topHeadY - 3, hx, botHeadY + 3, 1.4, 0.78 + active, pal);
         if (i < helices.length - 1) {
           const nx = rec.x + helices[i + 1];
-          const ly = i % 2 === 0 ? topHeadY - 7 : botHeadY + 7;
-          drawDitheredSegment(d, w, h, hx, i % 2 === 0 ? topHeadY - 4 : botHeadY + 4, (hx + nx) * 0.5, ly, 0.9, 0.65, pal);
-          drawDitheredSegment(d, w, h, (hx + nx) * 0.5, ly, nx, i % 2 === 0 ? topHeadY - 4 : botHeadY + 4, 0.9, 0.65, pal);
+          const ly = i % 2 === 0 ? topHeadY - 6 : botHeadY + 6;
+          drawDitheredSegment(d, w, h, hx, i % 2 === 0 ? topHeadY - 3 : botHeadY + 3, (hx + nx) * 0.5, ly, 0.85, 0.65, pal);
+          drawDitheredSegment(d, w, h, (hx + nx) * 0.5, ly, nx, i % 2 === 0 ? topHeadY - 3 : botHeadY + 3, 0.85, 0.65, pal);
         }
       }
-      // Extracellular ligand docking into pocket
-      const dockY = h * (0.11 + Math.sin(scrollT * Math.PI) * 0.13);
-      drawDisk(d, w, h, rec.x, dockY, 2.5, 0.98, pal);
-      // Intracellular G-protein signaling ripples
-      const sigY = botHeadY + 11 + (scrollT * 6);
-      drawDisk(d, w, h, rec.x - 5, Math.min(h - 4, sigY), 1.4, 0.72, pal);
-      drawDisk(d, w, h, rec.x + 5, Math.min(h - 4, sigY + 1), 1.4, 0.72, pal);
+      // Intracellular G-protein signaling dots
+      const sigY = Math.min(h - 4, botHeadY + 10 + dockPhase * 5);
+      drawDisk(d, w, h, rec.x - 5, sigY, 1.4, 0.78, pal);
+      drawDisk(d, w, h, rec.x + 5, sigY, 1.4, 0.78, pal);
     } else {
-      // Gated ion channel (two transmembrane barrels flanking a central pore)
-      const gap = 4.2 + Math.sin(scrollT * Math.PI) * 1.8;
+      const gap = 3.8 + dockPhase * 2.0;
       for (const side of [-1, 1]) {
-        const bx = rec.x + side * (gap + 3.2);
-        drawDitheredSegment(d, w, h, bx, topHeadY - 5, bx, botHeadY + 5, 2.8, 0.84 + active, pal);
+        const bx = rec.x + side * (gap + 3.0);
+        drawDitheredSegment(d, w, h, bx, topHeadY - 4, bx, botHeadY + 4, 2.7, 0.84 + active, pal);
       }
-      // Ions passing through the central pore
-      for (let p = 0; p < 4; p++) {
-        const u = (scrollT * 1.1 + p * 0.25) % 1;
-        const iy = h * (0.12 + u * 0.76);
-        drawDisk(d, w, h, rec.x, iy, 1.45, 0.95, pal);
+      for (let p = 0; p < 3; p++) {
+        const u = (scrollT * 1.1 + p * 0.33) % 1;
+        const iy = topHeadY + u * (h - topHeadY - 3);
+        drawDisk(d, w, h, rec.x, iy, 1.35, 0.94, pal);
       }
     }
   }
@@ -498,8 +557,8 @@ function drawDNA(ctx, w, h, scrollT, pointer, pal) {
   ctx.putImageData(out, 0, 0);
 }
 
-// Band 4: Neural network forward pass (left -> right) and backpropagation (right -> left).
-function drawNNBackprop(ctx, w, h, scrollT, pointer, pal) {
+// Band 4: Clean symmetric 5-layer artificial neural network.
+function drawMLNetwork(ctx, w, h, scrollT, pointer, pal) {
   const out = ctx.createImageData(w, h);
   const d = out.data;
 
@@ -512,16 +571,14 @@ function drawNNBackprop(ctx, w, h, scrollT, pointer, pal) {
   }
 
   const layers = [
-    { x: 0.12, ys: [0.26, 0.50, 0.74] },
-    { x: 0.31, ys: [0.18, 0.39, 0.61, 0.82] },
-    { x: 0.50, ys: [0.18, 0.39, 0.61, 0.82] },
-    { x: 0.69, ys: [0.18, 0.39, 0.61, 0.82] },
-    { x: 0.88, ys: [0.26, 0.50, 0.74] },
+    { x: 0.12, ys: [0.24, 0.50, 0.76] },
+    { x: 0.31, ys: [0.16, 0.33, 0.50, 0.67, 0.84] },
+    { x: 0.50, ys: [0.16, 0.33, 0.50, 0.67, 0.84] },
+    { x: 0.69, ys: [0.16, 0.33, 0.50, 0.67, 0.84] },
+    { x: 0.88, ys: [0.24, 0.50, 0.76] },
   ];
 
-  // Forward pass sweeps left -> right; backprop gradient sweeps right -> left.
-  const fwdX = (0.10 + scrollT * 0.80) * w;
-  const bwdX = (0.90 - scrollT * 0.80) * w;
+  const waveX = (0.08 + scrollT * 0.84) * w;
 
   let hotLayer = -1;
   let hotIdx = -1;
@@ -549,41 +606,23 @@ function drawNNBackprop(ctx, w, h, scrollT, pointer, pal) {
         const x1 = B.x * w;
         const y1 = B.ys[j] * h;
         const midX = (x0 + x1) * 0.5;
-        const fwdPulse = Math.exp(-Math.pow((midX - fwdX) / (w * 0.09), 2)) * 0.42;
-        const bwdPulse = Math.exp(-Math.pow((midX - bwdX) / (w * 0.09), 2)) * 0.38;
+        const pulse = Math.exp(-Math.pow((midX - waveX) / (w * 0.10), 2)) * 0.34;
         const isHot = (l === hotLayer && i === hotIdx) || (l + 1 === hotLayer && j === hotIdx);
-        const weight = 0.22 + hash2(i + l * 17, j + 11) * 0.32;
-        const density = Math.min(0.98, weight + Math.max(fwdPulse, bwdPulse) + (isHot ? 0.45 : 0));
+        const weight = 0.24 + hash2(i + l * 17, j + 11) * 0.38;
+        const density = Math.min(0.98, weight + pulse + (isHot ? 0.45 : 0));
         drawDitheredSegment(d, w, h, x0, y0, x1, y1, isHot ? 1.2 : 0.85, density, pal);
       }
     }
   }
 
-  // Directional forward (top track, ->) and backprop (bottom track, <-) flow rails with chevrons
-  const topTrackY = h * 0.08;
-  const botTrackY = h * 0.92;
-  drawDitheredSegment(d, w, h, w * 0.14, topTrackY, w * 0.86, topTrackY, 0.8, 0.42, pal);
-  drawDitheredSegment(d, w, h, w * 0.14, botTrackY, w * 0.86, botTrackY, 0.8, 0.42, pal);
-  for (let k = 0; k < 4; k++) {
-    const fx = w * (0.16 + ((scrollT + k * 0.25) % 1) * 0.68);
-    const bx = w * (0.84 - ((scrollT + k * 0.25) % 1) * 0.68);
-    drawArrowChevron(d, w, h, fx, topTrackY, 1, pal);
-    drawArrowChevron(d, w, h, bx, botTrackY, -1, pal);
-  }
-
-  // Nodes with pulsing forward/gradient rings
   for (let l = 0; l < layers.length; l++) {
     for (let i = 0; i < layers[l].ys.length; i++) {
       const nx = layers[l].x * w;
       const ny = layers[l].ys[i] * h;
-      const fwd = Math.exp(-Math.pow((nx - fwdX) / (w * 0.08), 2));
-      const bwd = Math.exp(-Math.pow((nx - bwdX) / (w * 0.08), 2));
+      const pulse = Math.exp(-Math.pow((nx - waveX) / (w * 0.08), 2)) * 0.35;
       const isHot = l === hotLayer && i === hotIdx;
-      if (bwd > 0.45 || isHot) {
-        drawDisk(d, w, h, nx, ny, 5.8, 0.35 + bwd * 0.35, pal, true);
-      }
-      drawDisk(d, w, h, nx, ny, isHot ? 4.4 : 3.8, 0.96, pal, true);
-      drawDisk(d, w, h, nx, ny, 1.5, Math.min(1, 0.65 + fwd * 0.35), pal);
+      drawDisk(d, w, h, nx, ny, isHot ? 4.8 : 4.0, 0.96, pal, true);
+      drawDisk(d, w, h, nx, ny, 1.5, Math.min(1, 0.72 + pulse + (isHot ? 0.3 : 0)), pal);
     }
   }
 
@@ -702,10 +741,10 @@ function drawPCB(ctx, w, h, scrollT, pointer, pal) {
 }
 
 const RENDERERS = {
-  molecules: drawMolecules,
-  bilayer: drawBilayer,
+  'bio-net': drawBioNet,
+  'receptor-binding': drawReceptorBinding,
   dna: drawDNA,
-  'nn-backprop': drawNNBackprop,
+  'ml-network': drawMLNetwork,
   pcb: drawPCB,
 };
 

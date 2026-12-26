@@ -1,5 +1,5 @@
-import { initTheme } from './theme.js?v=10';
-import { initPortrait, initLayerBands, initDepthRail } from './dither.js?v=10';
+import { initTheme } from './theme.js?v=11';
+import { initPortrait, initLayerBands, initDepthRail } from './dither.js?v=11';
 
 initTheme();
 initPortrait();
