@@ -111,21 +111,23 @@ function drawDisk(d, w, h, cx, cy, radius, density, pal, hollow = false) {
   }
 }
 
-// Pixel-crisp ordered-dither portrait: 112x112 (4-level) at rest, 224x224 (8-level) on hover.
+// Pixel-crisp ordered-dither portrait: 112x112 (4-level) base with local 224x224 (8-level) hover lens.
 export function initPortrait() {
   const img = document.getElementById('portrait-img');
   const canvas = document.getElementById('portrait-canvas');
   if (!img || !canvas) return;
 
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  const BASE_GRID = 112;
-  const HOVER_GRID = 224;
+  const COARSE = 112;
+  const FINE = 224;
+  canvas.width = FINE;
+  canvas.height = FINE;
 
-  const lumaCache = {};
-  let hovered = false;
+  let coarseLuma = null;
+  let fineLuma = null;
+  let pointer = null;
 
   function sampleLuma(grid) {
-    if (lumaCache[grid]) return lumaCache[grid];
     const off = document.createElement('canvas');
     off.width = grid;
     off.height = grid;
@@ -144,46 +146,64 @@ export function initPortrait() {
       v = Math.max(0, Math.min(1, (v - 0.5) * 1.14 + 0.52));
       map[i] = v;
     }
-    lumaCache[grid] = map;
     return map;
   }
 
   function render() {
-    if (!img.naturalWidth) return;
-    const grid = hovered && !prefersReducedMotion() ? HOVER_GRID : BASE_GRID;
-    const levels = hovered && !prefersReducedMotion() ? 7 : 3;
-    if (canvas.width !== grid || canvas.height !== grid) {
-      canvas.width = grid;
-      canvas.height = grid;
-    }
-
-    const lumaMap = sampleLuma(grid);
+    if (!coarseLuma || !fineLuma) return;
     const pal = readPalette();
     const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
-    const out = ctx.createImageData(grid, grid);
+    const out = ctx.createImageData(FINE, FINE);
     const d = out.data;
 
-    const ramp = [];
-    for (let k = 0; k <= levels; k++) {
-      ramp.push(lerpRgb(pal.bg, pal.ink, k / levels));
-    }
+    const ramp4 = [0, 1 / 3, 2 / 3, 1].map((t) => lerpRgb(pal.bg, pal.ink, t));
+    const ramp8 = [0, 1 / 7, 2 / 7, 3 / 7, 4 / 7, 5 / 7, 6 / 7, 1].map((t) =>
+      lerpRgb(pal.bg, pal.ink, t)
+    );
 
-    for (let y = 0; y < grid; y++) {
-      for (let x = 0; x < grid; x++) {
-        const i = y * grid + x;
-        const luma = lumaMap[i];
-        const density = isDark ? luma : 1 - luma;
-        const scaled = density * levels;
-        const lo = Math.min(levels, Math.floor(scaled));
-        const frac = scaled - lo;
-        const picked = frac > bayer4(x, y) && lo < levels ? lo + 1 : lo;
-        setPixel(d, i * 4, ramp[picked]);
+    const activePointer = pointer && !prefersReducedMotion() ? pointer : null;
+    const R_INNER = 28;
+    const R_OUTER = 48;
+
+    for (let y = 0; y < FINE; y++) {
+      const cy = y >> 1;
+      for (let x = 0; x < FINE; x++) {
+        let useFine = false;
+        if (activePointer) {
+          const dist = Math.hypot(x - activePointer.x, y - activePointer.y);
+          if (dist < R_INNER) {
+            useFine = true;
+          } else if (dist < R_OUTER) {
+            const blend = 1 - (dist - R_INNER) / (R_OUTER - R_INNER);
+            useFine = blend > bayer(x, y);
+          }
+        }
+
+        const idx = (y * FINE + x) * 4;
+        if (useFine) {
+          const luma = fineLuma[y * FINE + x];
+          const density = isDark ? luma : 1 - luma;
+          const scaled = density * 7;
+          const lo = Math.min(7, Math.floor(scaled));
+          const picked = scaled - lo > bayer4(x, y) && lo < 7 ? lo + 1 : lo;
+          setPixel(d, idx, ramp8[picked]);
+        } else {
+          const cx = x >> 1;
+          const luma = coarseLuma[cy * COARSE + cx];
+          const density = isDark ? luma : 1 - luma;
+          const scaled = density * 3;
+          const lo = Math.min(3, Math.floor(scaled));
+          const picked = scaled - lo > bayer4(cx, cy) && lo < 3 ? lo + 1 : lo;
+          setPixel(d, idx, ramp4[picked]);
+        }
       }
     }
     ctx.putImageData(out, 0, 0);
   }
 
   function onReady() {
+    coarseLuma = sampleLuma(COARSE);
+    fineLuma = sampleLuma(FINE);
     render();
     img.style.opacity = '0';
   }
@@ -194,13 +214,17 @@ export function initPortrait() {
     img.addEventListener('load', onReady, { once: true });
   }
 
-  canvas.addEventListener('pointerenter', () => {
-    hovered = true;
+  canvas.addEventListener('pointermove', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    pointer = {
+      x: ((e.clientX - rect.left) / rect.width) * FINE,
+      y: ((e.clientY - rect.top) / rect.height) * FINE,
+    };
     render();
   });
 
   canvas.addEventListener('pointerleave', () => {
-    hovered = false;
+    pointer = null;
     render();
   });
 
